@@ -27,6 +27,9 @@ class Status {
     // Scheduled list save process that are waiting to go to CPU
     scheduledList = []
 
+    // Missed deadline list save processes that failed to finish before their deadline
+    missedDeadlineList = []
+
     currentLog          = []
 
     tickerPointer
@@ -85,6 +88,9 @@ class Status {
     // Add a process to the end of the ready list
     addProcessToReadyList(process){ this.readyList.push(process) }
 
+    // Add a process to the missed deadline list
+    addProcessToMissedDeadlineList(process){ this.missedDeadlineList.push(process) }
+
     changeAlgorithm(algorithmName) {
         if(!avaiableAlgorithms[algorithmName]) {
             this.addToCurrentLog(logs["#2"][0])
@@ -134,6 +140,28 @@ class Status {
         }
     }
 
+    // Check if any running or ready process missed its deadline
+    checkDeadlines() {
+        this.addToCurrentLog(logs["#9"][0])
+
+        if(this.runningProcess && this.runningProcess.deadlineAfter !== null && this.runningProcess.deadlineAfter < this.currentTime) {
+            this.addToCurrentLog(logs["#9"][1])
+            this.addProcessToMissedDeadlineList(this.runningProcess)
+            this.runningProcess = null
+        }
+
+        for(let i = 0; i < this.readyList.length; i++) {
+            const seeing = this.readyList[i]
+            if(seeing.deadlineAfter !== null && seeing.deadlineAfter < this.currentTime) {
+                this.addToCurrentLog(logs["#9"][2])
+
+                const process = this.readyList.splice(i, 1)[0]
+                this.addProcessToMissedDeadlineList(process)
+                i--
+            }
+        }
+    }
+
     // Check if a runningProcess have timedout
     checkRunningProcess() {
         if(!this.runningProcess) {
@@ -177,19 +205,23 @@ class Status {
 
         // Start the new ticker
         this.tickerPointer = setInterval(()=>{
+            console.log([...this.readyList], [...this.scheduledList], [...this.missedDeadlineList], this.currentTime, this.runningProcess)
+
             // ========================== Overload section
             if(this.runningOverload > 0) {
                 this.addToCurrentLog(logs["#8"][1])
                 this.runningOverload--
 
-                // Keep checking scheduled processes even during overload
+                // Keep checking scheduled processes and deadlines even during overload
                 this.checkScheduleList()
+                this.checkDeadlines()
 
                 // Increments currentTime by 1
                 this.addToCurrentLog(logs["#6"][0])
                 this.currentTime++
 
                 this.clearCurrentLog()
+                console.log([...this.readyList], [...this.scheduledList], [...this.missedDeadlineList], this.currentTime, this.runningProcess)
                 return
             }
 
@@ -200,6 +232,9 @@ class Status {
             // Check if have any scheduled process to be added in ready list
             this.checkScheduleList()
 
+            // Check if any process missed its deadline
+            this.checkDeadlines()
+
             const quantumReached = this.quantum > 0 && this.runningQuantum === this.quantum
 
             if(quantumReached) {
@@ -209,7 +244,7 @@ class Status {
 
             // Check if context switch overload should start due to quantum expiration or early finish
             if(this.quantum > 0 && this.overload > 0) {
-                if(quantumReached && !processFinished) {
+                if(quantumReached && !processFinished && this.runningProcess) {
                     this.addToCurrentLog(logs["#8"][0])
                     this.runningOverload = this.overload - 1
 
@@ -218,6 +253,7 @@ class Status {
                     this.currentTime++
 
                     this.clearCurrentLog()
+                    console.log([...this.readyList], [...this.scheduledList], [...this.missedDeadlineList], this.currentTime, this.runningProcess)
                     return
                 }
 
@@ -230,6 +266,7 @@ class Status {
                     this.currentTime++
 
                     this.clearCurrentLog()
+                    console.log([...this.readyList], [...this.scheduledList], [...this.missedDeadlineList], this.currentTime, this.runningProcess)
                     return
                 }
             }
@@ -266,6 +303,7 @@ class Status {
                 this.currentTime++
 
                 this.clearCurrentLog()
+                console.log([...this.readyList], [...this.scheduledList], [...this.missedDeadlineList], this.currentTime, this.runningProcess)
                 return
             }
 
@@ -285,8 +323,9 @@ class Status {
             this.addToCurrentLog(logs["#6"][0])
             this.currentTime++
 
-            this.printPrettyLog()
-            // this.clearCurrentLog()
+            this.clearCurrentLog()
+
+            console.log([...this.readyList], [...this.scheduledList], [...this.missedDeadlineList], this.currentTime, this.runningProcess)
         }, this.unitOfTime / factor)
     }
 

@@ -43,6 +43,12 @@ const logs = {
         1: ["CHECKING CONTEXT SWITCH OVERLOAD", "Simulator is in context switch overload, skipping execution"],
         2: ["CHECKING CONTEXT SWITCH OVERLOAD", "Process finished before quantum, starting context switch overload"],
         3: ["CHECKING CONTEXT SWITCH OVERLOAD", "Process preempted by algorithm, starting context switch overload"],
+    },
+
+    "#9": {
+        0: ["CHECKING PROCESS DEADLINES", "Checking if any process missed its deadline"],
+        1: ["CHECKING PROCESS DEADLINES", "Running process missed its deadline, removing it from CPU"],
+        2: ["CHECKING PROCESS DEADLINES", "Ready process missed its deadline, moving it to missedDeadlineList"],
     }
 
 

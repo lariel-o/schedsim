@@ -1,6 +1,9 @@
-const priority = ({ readyList, runningProcess, chooseProcess }) => {
+const priority = ({ readyList, runningProcess, chooseProcess, quantumReached }) => {
     if(runningProcess)
         runningProcess.priority--
+
+    if(!quantumReached && runningProcess)
+        return
 
     if(readyList.length === 0)
         return

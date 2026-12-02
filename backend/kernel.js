@@ -1,5 +1,5 @@
-import { avaiableAlgorithms } from "../algorithms/main.js"
-import logs from './logs/logs.js'
+import { avaiableAlgorithms } from "./algorithms/index.js"
+import logs from './logs.js'
 
 // Represents the Status of the pseudo-kernel
 class Status {

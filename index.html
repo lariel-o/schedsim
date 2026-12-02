@@ -9,14 +9,23 @@
 </head>
 <body>
     <script type="module">
-        import { pseudoKernelStatus } from './backend/control/main.js'
-        import { Process } from './backend/process/main.js'
+        import { pseudoKernelStatus } from './backend/kernel.js'
+        import { Process } from './backend/process.js'
 
-        pseudoKernelStatus.startSimulator()
-        pseudoKernelStatus.scheduleProcess(new Process(0, 4, null, null))
-        pseudoKernelStatus.scheduleProcess(new Process(3, 2, null, null))
-        pseudoKernelStatus.scheduleProcess(new Process(6, 10, null, null))
-        pseudoKernelStatus.startSimulator()
+        pseudoKernelStatus.setQuantum(2)
+        pseudoKernelStatus.setOverload(4)
+        pseudoKernelStatus.changeAlgorithm("EDF")
+
+        pseudoKernelStatus.onTick(()=>{
+            console.log("Hi")
+        })
+
+        pseudoKernelStatus.scheduleProcess(new Process(0, 10, 9, 6)) // pid 0
+        pseudoKernelStatus.scheduleProcess(new Process(2, 10 , 7, 9)) // pid 1
+        pseudoKernelStatus.scheduleProcess(new Process(5, 10, 8, 16)) // pid 2
+        pseudoKernelStatus.scheduleProcess(new Process(4, 10, 9, 4)) // pid 3
+        pseudoKernelStatus.scheduleProcess(new Process(0, 10, 10, 5)) // pid 4
+        pseudoKernelStatus.startSimulator(4)
     </script>
 </body>
 </html>

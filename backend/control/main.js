@@ -30,6 +30,9 @@ class Status {
     // Missed deadline list save processes that failed to finish before their deadline
     missedDeadlineList = []
 
+    // Callbacks subscribed to receive simulator state at the end of each tick
+    tickListeners = []
+
     currentLog          = []
 
     tickerPointer
@@ -81,6 +84,46 @@ class Status {
         console.log("\n========= ============")
         console.log(blockString)
         this.clearCurrentLog()
+    }
+
+
+    // ================= Methods that deal with frontend listeners
+    onTick(callback) {
+        if(typeof callback !== "function")
+            return () => {}
+
+        this.tickListeners.push(callback)
+
+        return () => {
+            this.removeTickListener(callback)
+        }
+    }
+
+    removeTickListener(callback) {
+        const indice = this.tickListeners.indexOf(callback)
+        if(indice !== -1)
+            this.tickListeners.splice(indice, 1)
+    }
+
+    notifyTickListeners(inOverload) {
+        const tickSnapshot = {
+            currentTime: this.currentTime,
+            inOverload,
+            executedProcess: inOverload ? null : this.runningProcess,
+            runningProcess: this.runningProcess,
+            readyList: [...this.readyList],
+            scheduledList: [...this.scheduledList],
+            missedDeadlineList: [...this.missedDeadlineList],
+            quantum: this.quantum,
+            runningQuantum: this.runningQuantum,
+            overload: this.overload,
+            runningOverload: this.runningOverload,
+            logs: this.currentLog.map(entry => [...entry])
+        }
+
+        for(const listener of this.tickListeners) {
+            listener(tickSnapshot)
+        }
     }
 
 
@@ -198,6 +241,18 @@ class Status {
     }
     // ================= Methods that deal with simulator execution
 
+    // Notify listeners, increment currentTime and reset tick logs
+    finishTick(inOverload = false) {
+        this.addToCurrentLog(logs["#6"][0])
+
+        this.notifyTickListeners(inOverload)
+
+        this.currentTime++
+
+        this.clearCurrentLog()
+        console.log([...this.readyList], [...this.scheduledList], [...this.missedDeadlineList], this.currentTime, this.runningProcess)
+    }
+
     // Start the simulator
     startSimulator(factor = 1) {
         // Stop the last Ticker if it exists
@@ -216,12 +271,7 @@ class Status {
                 this.checkScheduleList()
                 this.checkDeadlines()
 
-                // Increments currentTime by 1
-                this.addToCurrentLog(logs["#6"][0])
-                this.currentTime++
-
-                this.clearCurrentLog()
-                console.log([...this.readyList], [...this.scheduledList], [...this.missedDeadlineList], this.currentTime, this.runningProcess)
+                this.finishTick(true)
                 return
             }
 
@@ -248,12 +298,7 @@ class Status {
                     this.addToCurrentLog(logs["#8"][0])
                     this.runningOverload = this.overload - 1
 
-                    // Increments currentTime by 1
-                    this.addToCurrentLog(logs["#6"][0])
-                    this.currentTime++
-
-                    this.clearCurrentLog()
-                    console.log([...this.readyList], [...this.scheduledList], [...this.missedDeadlineList], this.currentTime, this.runningProcess)
+                    this.finishTick(true)
                     return
                 }
 
@@ -261,12 +306,7 @@ class Status {
                     this.addToCurrentLog(logs["#8"][2])
                     this.runningOverload = this.overload - 1
 
-                    // Increments currentTime by 1
-                    this.addToCurrentLog(logs["#6"][0])
-                    this.currentTime++
-
-                    this.clearCurrentLog()
-                    console.log([...this.readyList], [...this.scheduledList], [...this.missedDeadlineList], this.currentTime, this.runningProcess)
+                    this.finishTick(true)
                     return
                 }
             }
@@ -298,12 +338,7 @@ class Status {
                 this.addToCurrentLog(logs["#8"][3])
                 this.runningOverload = this.overload - 1
 
-                // Increments currentTime by 1
-                this.addToCurrentLog(logs["#6"][0])
-                this.currentTime++
-
-                this.clearCurrentLog()
-                console.log([...this.readyList], [...this.scheduledList], [...this.missedDeadlineList], this.currentTime, this.runningProcess)
+                this.finishTick(true)
                 return
             }
 
@@ -319,13 +354,7 @@ class Status {
                 }
             }
 
-            // Increments currentTime by 1
-            this.addToCurrentLog(logs["#6"][0])
-            this.currentTime++
-
-            this.clearCurrentLog()
-
-            console.log([...this.readyList], [...this.scheduledList], [...this.missedDeadlineList], this.currentTime, this.runningProcess)
+            this.finishTick(false)
         }, this.unitOfTime / factor)
     }
 

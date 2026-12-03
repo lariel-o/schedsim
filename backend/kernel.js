@@ -1,4 +1,4 @@
-import { avaiableAlgorithms } from "./algorithms/index.js"
+import { availableAlgorithms } from "./algorithms/index.js"
 import logs, { TickLogger } from './logs.js'
 import { Process } from './process.js'
 
@@ -13,6 +13,9 @@ class ProcessDispatcher {
     // Scheduled list save process that are waiting to go to CPU
     scheduledList = []
 
+    // Finished list save processes that completed execution before their deadline
+    finishedList = []
+
     // Missed deadline list save processes that failed to finish before their deadline
     missedDeadlineList = []
 
@@ -22,6 +25,10 @@ class ProcessDispatcher {
 
     addToReadyList(process) {
         this.readyList.push(process)
+    }
+
+    addToFinishedList(process) {
+        this.finishedList.push(process)
     }
 
     addToMissedDeadlineList(process) {
@@ -91,6 +98,7 @@ class ProcessDispatcher {
             this.logger.add(logs["#4"][0])
 
             this.runningProcess.markFinished(currentTime)
+            this.addToFinishedList(this.runningProcess)
             this.runningProcess = null
 
             return true
@@ -135,6 +143,7 @@ class ProcessDispatcher {
         this.preemptedDuringTick = false
         this.readyList = []
         this.scheduledList = []
+        this.finishedList = []
         this.missedDeadlineList = []
     }
 }
@@ -152,7 +161,7 @@ class Status {
     pendingQuantumPreemption    = false
 
     // Fifo is the default algorithm in the simulator.
-    availableAlgorithms     = avaiableAlgorithms
+    availableAlgorithms     = availableAlgorithms
     algorithm               = this.availableAlgorithms["FIFO"]
 
     // Callbacks subscribed to receive simulator state at the end of each tick
@@ -164,6 +173,7 @@ class Status {
     get runningProcess() { return this.dispatcher.runningProcess }
     get readyList() { return this.dispatcher.readyList }
     get scheduledList() { return this.dispatcher.scheduledList }
+    get finishedList() { return this.dispatcher.finishedList }
     get missedDeadlineList() { return this.dispatcher.missedDeadlineList }
 
 
@@ -193,6 +203,7 @@ class Status {
             runningProcess: this.dispatcher.runningProcess,
             readyList: [...this.dispatcher.readyList],
             scheduledList: [...this.dispatcher.scheduledList],
+            finishedList: [...this.dispatcher.finishedList],
             missedDeadlineList: [...this.dispatcher.missedDeadlineList],
             quantum: this.quantum,
             runningQuantum: this.runningQuantum,

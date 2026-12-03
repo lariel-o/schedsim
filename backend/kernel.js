@@ -142,7 +142,6 @@ class ProcessDispatcher {
 // Represents the Status of the pseudo-kernel
 class Status {
     currentTime         = 0
-    unitOfTime          = 0
 
     quantum             = 0
     runningQuantum      = 0
@@ -161,15 +160,6 @@ class Status {
 
     logger              = new TickLogger()
     dispatcher          = new ProcessDispatcher(this.logger)
-
-    tickerPointer
-
-    constructor(unitOfTime) {
-        if(!unitOfTime)
-            this.unitOfTime = 1000
-        else
-            this.unitOfTime = unitOfTime
-    }
 
     get runningProcess() { return this.dispatcher.runningProcess }
     get readyList() { return this.dispatcher.readyList }
@@ -214,6 +204,8 @@ class Status {
         for(const listener of this.tickListeners) {
             listener(tickSnapshot)
         }
+
+        return tickSnapshot
     }
 
 
@@ -262,11 +254,13 @@ class Status {
 
         this.logger.add(logs["#6"][0])
 
-        this.notifyTickListeners(inOverload)
+        const snapshot = this.notifyTickListeners(inOverload)
 
         this.currentTime++
 
         this.logger.clear()
+
+        return snapshot
     }
 
     // Execute a single simulator tick
@@ -348,29 +342,11 @@ class Status {
             }
         }
 
-        this.finishTick(inOverload)
-    }
-
-    // Start the simulator
-    startSimulator(factor = 1) {
-        // Stop the last Ticker if it exists
-        clearInterval(this.tickerPointer)
-
-        // Start the new ticker
-        this.tickerPointer = setInterval(() => {
-            this.tick()
-        }, this.unitOfTime / factor)
-    }
-
-    // Stop the simulator
-    stopSimulator() {
-        clearInterval(this.tickerPointer)
+        return this.finishTick(inOverload)
     }
 
     // Reset simulator state and queues back to tick zero
     resetSimulator() {
-        this.stopSimulator()
-
         this.currentTime = 0
 
         this.runningQuantum = 0
@@ -382,12 +358,6 @@ class Status {
         this.logger.clear()
         Process.resetPID()
     }
-
-    // Speed up the simulator ticker interval
-    speedUpSimulator(factor) { this.startSimulator(factor) }
-
-    // Reset simulator speed by a factor of 1
-    resetSimulatorSpeed() { this.startSimulator(1) }
 }
 
 const pseudoKernelStatus = new Status()

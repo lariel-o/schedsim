@@ -50,8 +50,43 @@ const logs = {
         1: ["CHECKING PROCESS DEADLINES", "Running process missed its deadline, removing it from CPU"],
         2: ["CHECKING PROCESS DEADLINES", "Ready process missed its deadline, moving it to missedDeadlineList"],
     }
+}
 
+// Manages accumulated log entries within a single simulator tick
+class TickLogger {
+    entries = []
 
+    clear() {
+        this.entries = []
+    }
+
+    add(logArr) {
+        if (this.entries.length === 0) {
+            this.entries.push([...logArr])
+            return
+        }
+
+        const lastIndice = this.entries.length - 1
+        const lastLog = this.entries[lastIndice]
+
+        if (lastLog[0] === logArr[0]) {
+            if (logArr.length > 1) {
+                lastLog.push(logArr[1])
+            }
+            return
+        }
+
+        this.entries.push([...logArr])
+    }
+
+    getSnapshot() {
+        return this.entries.map(entry => [...entry])
+    }
+}
+
+export {
+    logs,
+    TickLogger
 }
 
 export default logs

@@ -1,5 +1,5 @@
 import { avaiableAlgorithms } from "./algorithms/index.js"
-import logs from './logs.js'
+import logs, { TickLogger } from './logs.js'
 import { Process } from './process.js'
 
 // Represents the Status of the pseudo-kernel
@@ -34,7 +34,7 @@ class Status {
     // Callbacks subscribed to receive simulator state at the end of each tick
     tickListeners = []
 
-    currentLog          = []
+    logger              = new TickLogger()
 
     tickerPointer
 
@@ -43,29 +43,6 @@ class Status {
             this.unitOfTime = 1000
         else
             this.unitOfTime = unitOfTime
-    }
-
-
-    // ================= Methods that deal with logs
-    clearCurrentLog() { this.currentLog = [] }
-
-    addToCurrentLog(logArr) {
-        if (this.currentLog.length === 0) {
-            this.currentLog.push([...logArr])
-            return
-        }
-
-        const lastIndice = this.currentLog.length - 1
-        const lastLog = this.currentLog[lastIndice]
-
-        if (lastLog[0] === logArr[0]) {
-            if (logArr.length > 1) {
-                lastLog.push(logArr[1])
-            }
-            return
-        }
-
-        this.currentLog.push([...logArr])
     }
 
 
@@ -100,7 +77,7 @@ class Status {
             runningQuantum: this.runningQuantum,
             overload: this.overload,
             runningOverload: this.runningOverload,
-            logs: this.currentLog.map(entry => [...entry])
+            logs: this.logger.getSnapshot()
         }
 
         for(const listener of this.tickListeners) {
@@ -118,7 +95,7 @@ class Status {
 
     changeAlgorithm(algorithmName) {
         if(!this.availableAlgorithms[algorithmName]) {
-            this.addToCurrentLog(logs["#2"][0])
+            this.logger.add(logs["#2"][0])
 
             return
         }
@@ -148,29 +125,29 @@ class Status {
 
     // Check if have any process in scheduled list to be added in ready list. If have, do it
     checkScheduleList() {
-        this.addToCurrentLog(logs["#3"][0])
+        this.logger.add(logs["#3"][0])
 
         for(let i = 0; i < this.scheduledList.length; i++) {
             const seeing = this.scheduledList[i]
             if(seeing.isReadyToStart(this.currentTime)) {
-                this.addToCurrentLog(logs["#3"][1])
-                this.addToCurrentLog(logs["#3"][2])
+                this.logger.add(logs["#3"][1])
+                this.logger.add(logs["#3"][2])
 
                 const process = this.scheduledList.splice(i, 1)[0]
                 this.addProcessToReadyList(process)
                 i--
 
-                this.addToCurrentLog(logs["#3"][3])
+                this.logger.add(logs["#3"][3])
             }
         }
     }
 
     // Check if any running or ready process missed its deadline
     checkDeadlines() {
-        this.addToCurrentLog(logs["#9"][0])
+        this.logger.add(logs["#9"][0])
 
         if(this.runningProcess && this.runningProcess.hasMissedDeadline(this.currentTime)) {
-            this.addToCurrentLog(logs["#9"][1])
+            this.logger.add(logs["#9"][1])
             this.runningProcess.markFinished(this.currentTime, true)
             this.addProcessToMissedDeadlineList(this.runningProcess)
             this.runningProcess = null
@@ -179,7 +156,7 @@ class Status {
         for(let i = 0; i < this.readyList.length; i++) {
             const seeing = this.readyList[i]
             if(seeing.hasMissedDeadline(this.currentTime)) {
-                this.addToCurrentLog(logs["#9"][2])
+                this.logger.add(logs["#9"][2])
 
                 const process = this.readyList.splice(i, 1)[0]
                 process.markFinished(this.currentTime, true)
@@ -192,13 +169,13 @@ class Status {
     // Check if a runningProcess have timedout
     checkRunningProcess() {
         if(!this.runningProcess) {
-            this.addToCurrentLog(logs["#4"][1])
+            this.logger.add(logs["#4"][1])
 
             return false
         } 
 
         if(this.runningProcess.isFinished()) {
-            this.addToCurrentLog(logs["#4"][0])
+            this.logger.add(logs["#4"][0])
 
             this.runningProcess.markFinished(this.currentTime)
             this.runningProcess = null
@@ -206,7 +183,7 @@ class Status {
             return true
         }
 
-        this.addToCurrentLog(logs["#4"][2])
+        this.logger.add(logs["#4"][2])
         return false
     }
 
@@ -228,7 +205,7 @@ class Status {
 
     // Start context switch overload and end current tick
     triggerOverload(logEntry) {
-        this.addToCurrentLog(logEntry)
+        this.logger.add(logEntry)
         this.runningOverload = this.overload - 1
 
         this.finishTick(true)
@@ -240,20 +217,20 @@ class Status {
             process.waitTick()
         }
 
-        this.addToCurrentLog(logs["#6"][0])
+        this.logger.add(logs["#6"][0])
 
         this.notifyTickListeners(inOverload)
 
         this.currentTime++
 
-        this.clearCurrentLog()
+        this.logger.clear()
     }
 
     // Execute a single simulator tick
     tick() {
         // ========================== Overload section
         if(this.runningOverload > 0) {
-            this.addToCurrentLog(logs["#8"][1])
+            this.logger.add(logs["#8"][1])
             this.runningOverload--
 
             // Keep checking scheduled processes and deadlines even during overload
@@ -301,10 +278,10 @@ class Status {
         this.preemptedDuringTick = false
 
         if(isQuantumPreemption) {
-            this.addToCurrentLog(logs["#7"][0])
+            this.logger.add(logs["#7"][0])
         }
 
-        this.addToCurrentLog(logs["#5"][0])
+        this.logger.add(logs["#5"][0])
         this.algorithm({
             readyList: this.readyList,
             runningProcess: this.runningProcess,
@@ -314,7 +291,7 @@ class Status {
             quantumReached: isQuantumPreemption,
             currentTime: this.currentTime
         })
-        this.addToCurrentLog(logs["#5"][1])
+        this.logger.add(logs["#5"][1])
 
         // Trigger overload if the algorithm preempted an active process outside a quantum expiration
         if(this.overload > 0 && this.preemptedDuringTick && !isQuantumPreemption) {
@@ -325,11 +302,11 @@ class Status {
         // ========================== Final section
         // If exists a process running now, increments timeAtCPU by 1
         if(this.runningProcess) {
-            this.addToCurrentLog(logs["#6"][1])
+            this.logger.add(logs["#6"][1])
             this.runningProcess.executeTick()
 
             if(this.quantum > 0) {
-                this.addToCurrentLog(logs["#7"][1])
+                this.logger.add(logs["#7"][1])
                 this.runningQuantum++
             }
         }
@@ -370,7 +347,7 @@ class Status {
         this.scheduledList = []
         this.missedDeadlineList = []
 
-        this.clearCurrentLog()
+        this.logger.clear()
         Process.resetPID()
     }
 

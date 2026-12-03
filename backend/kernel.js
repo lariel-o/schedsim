@@ -170,7 +170,7 @@ class Status {
 
         for(let i = 0; i < this.scheduledList.length; i++) {
             const seeing = this.scheduledList[i]
-            if(seeing.startsAt == this.currentTime) {
+            if(seeing.isReadyToStart(this.currentTime)) {
                 this.addToCurrentLog(logs["#3"][1])
                 this.addToCurrentLog(logs["#3"][2])
 
@@ -187,18 +187,20 @@ class Status {
     checkDeadlines() {
         this.addToCurrentLog(logs["#9"][0])
 
-        if(this.runningProcess && this.runningProcess.deadlineAfter !== null && this.runningProcess.deadlineAfter < this.currentTime) {
+        if(this.runningProcess && this.runningProcess.hasMissedDeadline(this.currentTime)) {
             this.addToCurrentLog(logs["#9"][1])
+            this.runningProcess.markFinished(this.currentTime, true)
             this.addProcessToMissedDeadlineList(this.runningProcess)
             this.runningProcess = null
         }
 
         for(let i = 0; i < this.readyList.length; i++) {
             const seeing = this.readyList[i]
-            if(seeing.deadlineAfter !== null && seeing.deadlineAfter < this.currentTime) {
+            if(seeing.hasMissedDeadline(this.currentTime)) {
                 this.addToCurrentLog(logs["#9"][2])
 
                 const process = this.readyList.splice(i, 1)[0]
+                process.markFinished(this.currentTime, true)
                 this.addProcessToMissedDeadlineList(process)
                 i--
             }
@@ -213,9 +215,10 @@ class Status {
             return false
         } 
 
-        if(this.runningProcess.timeAtCPU == this.runningProcess.finishAfter) {
+        if(this.runningProcess.isFinished()) {
             this.addToCurrentLog(logs["#4"][0])
 
+            this.runningProcess.markFinished(this.currentTime)
             this.runningProcess = null
 
             return true
@@ -243,6 +246,10 @@ class Status {
 
     // Notify listeners, increment currentTime and reset tick logs
     finishTick(inOverload = false) {
+        for(const process of this.readyList) {
+            process.waitTick()
+        }
+
         this.addToCurrentLog(logs["#6"][0])
 
         this.notifyTickListeners(inOverload)
@@ -346,7 +353,7 @@ class Status {
             // If exists a process running now, increments timeAtCPU by 1
             if(this.runningProcess) {
                 this.addToCurrentLog(logs["#6"][1])
-                this.runningProcess.timeAtCPU++
+                this.runningProcess.executeTick()
 
                 if(this.quantum > 0) {
                     this.addToCurrentLog(logs["#7"][1])

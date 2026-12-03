@@ -24,10 +24,6 @@ class ProcessDispatcher {
         this.readyList.push(process)
     }
 
-    removeFromReadyList(indice) {
-        this.readyList.splice(indice, 1)
-    }
-
     addToMissedDeadlineList(process) {
         this.missedDeadlineList.push(process)
     }
@@ -224,10 +220,6 @@ class Status {
     // ================= Methods that deal with process
     addProcessToReadyList(process) { this.dispatcher.addToReadyList(process) }
 
-    addProcessToMissedDeadlineList(process) { this.dispatcher.addToMissedDeadlineList(process) }
-
-    removeProcessFromReadyList(indice) { this.dispatcher.removeFromReadyList(indice) }
-
     scheduleProcess(process) { this.dispatcher.schedule(process) }
 
     changeAlgorithm(algorithmName) {
@@ -257,12 +249,11 @@ class Status {
 
     // ================= Methods that deal with simulator execution
 
-    // Start context switch overload and end current tick
-    triggerOverload(logEntry) {
+    // Start context switch overload state for the current tick
+    startOverload(logEntry) {
         this.logger.add(logEntry)
         this.runningOverload = this.overload - 1
-
-        this.finishTick(true)
+        return true
     }
 
     // Update waiting metrics, notify listeners, increment currentTime and reset tick logs
@@ -280,87 +271,84 @@ class Status {
 
     // Execute a single simulator tick
     tick() {
+        let inOverload = false
+
         // ========================== Overload section
         if(this.runningOverload > 0) {
             this.logger.add(logs["#8"][1])
             this.runningOverload--
+            inOverload = true
 
             // Keep checking scheduled processes and deadlines even during overload
             this.dispatcher.checkScheduleList(this.currentTime)
             this.dispatcher.checkDeadlines(this.currentTime)
+        } else {
+            // ========================== Start section
+            // Check if a running process has finished
+            const processFinished = this.dispatcher.checkRunningProcess(this.currentTime)
 
-            this.finishTick(true)
-            return
-        }
+            // Check if any scheduled process is ready to join readyList
+            this.dispatcher.checkScheduleList(this.currentTime)
 
-        // ========================== Start section
-        // Check if a running process have timedout
-        const processFinished = this.dispatcher.checkRunningProcess(this.currentTime)
+            // Check if any process missed its deadline
+            this.dispatcher.checkDeadlines(this.currentTime)
 
-        // Check if have any scheduled process to be added in ready list
-        this.dispatcher.checkScheduleList(this.currentTime)
+            const quantumReached = this.quantum > 0 && this.runningQuantum === this.quantum
 
-        // Check if any process missed its deadline
-        this.dispatcher.checkDeadlines(this.currentTime)
-
-        const quantumReached = this.quantum > 0 && this.runningQuantum === this.quantum
-
-        if(quantumReached) {
-            this.runningQuantum = 0
-            this.pendingQuantumPreemption = true
-        }
-
-        // Check if context switch overload should start due to quantum expiration or early finish
-        if(this.quantum > 0 && this.overload > 0) {
-            if(quantumReached && !processFinished && this.dispatcher.runningProcess) {
-                this.triggerOverload(logs["#8"][0])
-                return
+            if(quantumReached) {
+                this.runningQuantum = 0
+                this.pendingQuantumPreemption = true
             }
 
-            if(processFinished && !quantumReached) {
-                this.triggerOverload(logs["#8"][2])
-                return
+            // Check if context switch overload should start due to quantum expiration or early finish
+            if(this.quantum > 0 && this.overload > 0) {
+                if(quantumReached && !processFinished && this.dispatcher.runningProcess) {
+                    inOverload = this.startOverload(logs["#8"][0])
+                } else if(processFinished && !quantumReached) {
+                    inOverload = this.startOverload(logs["#8"][2])
+                }
             }
-        }
 
-        // ========================== Algorithm section
-        // Always invoke the scheduling algorithm on active ticks
-        const isQuantumPreemption = this.pendingQuantumPreemption
-        this.pendingQuantumPreemption = false
-        this.dispatcher.resetPreemptionFlag()
+            // ========================== Algorithm section
+            if(!inOverload) {
+                // Always invoke the scheduling algorithm on active ticks
+                const isQuantumPreemption = this.pendingQuantumPreemption
+                this.pendingQuantumPreemption = false
+                this.dispatcher.resetPreemptionFlag()
 
-        if(isQuantumPreemption) {
-            this.logger.add(logs["#7"][0])
-        }
+                if(isQuantumPreemption) {
+                    this.logger.add(logs["#7"][0])
+                }
 
-        this.logger.add(logs["#5"][0])
-        this.algorithm({
-            readyList: this.dispatcher.readyList,
-            runningProcess: this.dispatcher.runningProcess,
-            chooseProcess: this.dispatcher.chooseProcess,
-            quantum: this.quantum,
-            runningQuantum: this.runningQuantum,
-            quantumReached: isQuantumPreemption,
-            currentTime: this.currentTime
-        })
-        this.logger.add(logs["#5"][1])
+                this.logger.add(logs["#5"][0])
+                this.algorithm({
+                    readyList: this.dispatcher.readyList,
+                    runningProcess: this.dispatcher.runningProcess,
+                    chooseProcess: this.dispatcher.chooseProcess,
+                    quantum: this.quantum,
+                    runningQuantum: this.runningQuantum,
+                    quantumReached: isQuantumPreemption,
+                    currentTime: this.currentTime
+                })
+                this.logger.add(logs["#5"][1])
 
-        // Trigger overload if the algorithm preempted an active process outside a quantum expiration
-        if(this.overload > 0 && this.dispatcher.preemptedDuringTick && !isQuantumPreemption) {
-            this.triggerOverload(logs["#8"][3])
-            return
-        }
+                // Trigger overload if the algorithm preempted an active process outside a quantum expiration
+                if(this.overload > 0 && this.dispatcher.preemptedDuringTick && !isQuantumPreemption) {
+                    inOverload = this.startOverload(logs["#8"][3])
+                }
+            }
 
-        // ========================== Final section
-        // If exists a process running now, increments timeAtCPU by 1
-        if(this.dispatcher.executeRunningProcess()) {
-            if(this.quantum > 0) {
-                this.logger.add(logs["#7"][1])
-                this.runningQuantum++
+            // ========================== Final section
+            // If exists a process running now, increments timeAtCPU by 1
+            if(!inOverload && this.dispatcher.executeRunningProcess()) {
+                if(this.quantum > 0) {
+                    this.logger.add(logs["#7"][1])
+                    this.runningQuantum++
+                }
             }
         }
 
-        this.finishTick(false)
+        this.finishTick(inOverload)
     }
 
     // Start the simulator
@@ -396,14 +384,10 @@ class Status {
     }
 
     // Speed up the simulator ticker interval
-    speedUpSimulator(factor) {
-        this.startSimulator(factor)
-    }
+    speedUpSimulator(factor) { this.startSimulator(factor) }
 
     // Reset simulator speed by a factor of 1
-    resetSimulatorSpeed() {
-        this.startSimulator()
-    }
+    resetSimulatorSpeed() { this.startSimulator(1) }
 }
 
 const pseudoKernelStatus = new Status()

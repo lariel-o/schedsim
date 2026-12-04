@@ -19,29 +19,17 @@ class ProcessDispatcher {
     // Missed deadline list save processes that failed to finish before their deadline
     missedDeadlineList = []
 
-    constructor(logger) {
-        this.logger = logger
-    }
+    constructor(logger) { this.logger = logger }
 
-    addToReadyList(process) {
-        this.readyList.push(process)
-    }
+    addToReadyList(process) { this.readyList.push(process) }
 
-    addToFinishedList(process) {
-        this.finishedList.push(process)
-    }
+    addToFinishedList(process) { this.finishedList.push(process) }
 
-    addToMissedDeadlineList(process) {
-        this.missedDeadlineList.push(process)
-    }
+    addToMissedDeadlineList(process) { this.missedDeadlineList.push(process) }
 
-    schedule(process) {
-        this.scheduledList.push(process)
-    }
+    schedule(process) { this.scheduledList.push(process) }
 
-    resetPreemptionFlag() {
-        this.preemptedDuringTick = false
-    }
+    resetPreemptionFlag() { this.preemptedDuringTick = false }
 
     // Check if have any process in scheduled list to be added in ready list
     checkScheduleList(currentTime) {
@@ -149,7 +137,7 @@ class ProcessDispatcher {
 }
 
 // Represents the Status of the pseudo-kernel
-class Status {
+class KernelStatus {
     currentTime         = 0
 
     quantum             = 0
@@ -371,6 +359,4 @@ class Status {
     }
 }
 
-const pseudoKernelStatus = new Status()
-
-export { pseudoKernelStatus }
+export { KernelStatus }

@@ -19,13 +19,9 @@ class Process {
         lastPID++
     }
 
-    static resetPID() {
-        lastPID = 0
-    }
+    static resetPID() { lastPID = 0 }
 
-    get remainingTime() {
-        return Math.max(0, this.finishAfter - this.timeAtCPU)
-    }
+    get remainingTime() { return Math.max(0, this.finishAfter - this.timeAtCPU) }
 
     get turnaroundTime() {
         if(this.finishedAt === null)
@@ -34,25 +30,15 @@ class Process {
         return this.finishedAt - this.startsAt
     }
 
-    isReadyToStart(currentTime) {
-        return this.startsAt == currentTime
-    }
+    isReadyToStart(currentTime) { return this.startsAt == currentTime }
 
-    isFinished() {
-        return this.timeAtCPU >= this.finishAfter
-    }
+    isFinished() { return this.timeAtCPU >= this.finishAfter }
 
-    hasMissedDeadline(currentTime) {
-        return this.deadlineAfter !== null && this.deadlineAfter < currentTime
-    }
+    hasMissedDeadline(currentTime) { return this.deadlineAfter !== null && this.deadlineAfter < currentTime }
 
-    executeTick() {
-        this.timeAtCPU++
-    }
+    executeTick() { this.timeAtCPU++ }
 
-    waitTick() {
-        this.waitingTime++
-    }
+    waitTick() { this.waitingTime++ }
 
     decrementPriority() {
         if(this.priority !== null && this.priority !== undefined)

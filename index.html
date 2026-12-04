@@ -28,12 +28,16 @@
                 <h3>Escalonador</h3>
                 <select name="select" id="escalonador">
                     <option value="valor1" selected>FIFO</option>
-                    <option value="valor2">Earliest Job First</option>
+                    <option value="valor2">Shortest Job First</option>
                     <option value="valor3">Round Robin</option>
                     <option value="valor4">Earliest Deadline First</option>
+                    <option value="valor5">Algoritmo de Prioridade</option>
+                    <option value="valor6">Completly Fair Scheduler</option>
                 </select>
                 <h3>Quantum</h3>
                 <input type="number" id="quantum">
+                <h3>Prioridade</h3>
+                <input type="text" id="prioridade">
             </div>
             <div id="message"></div>
             <button id="params-btn">Continuar</button>

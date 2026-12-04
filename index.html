@@ -7,7 +7,10 @@
     <link rel="stylesheet" href="frontend/style.css">
 </head>
 <body>
-    <div class="container">
+    <button id="voltar-btn">
+        <img src="frontend/Images/volte.png" alt="">
+    </button>
+    <div class="container" id="container">
         <div class="screen active" id="start-screen">
             <h1>Schedsim</h1>
             <p>Este é um simulador de escalonador de processos.</p>
@@ -15,31 +18,55 @@
         </div>
         
         <div class="screen" id="params-screen">
-            <div class="params-header">
-                <h2 id="params-text">Parâmetro</h2>
+            <div class="header">
+                <h2 id="params-text">PARÂMETRO</h2>
             </div>
 
             <div id="params-container" class="params-container">
                 <h3>N° de processos</h3>
-                <input type="text">
+                <input type="number" id="n-process">
                 <h3>Escalonador</h3>
-                <select name="select">
+                <select name="select" id="escalonador">
                     <option value="valor1" selected>FIFO</option>
                     <option value="valor2">Earliest Job First</option>
                     <option value="valor3">Round Robin</option>
                     <option value="valor4">Earliest Deadline First</option>
                 </select>
+                <h3>Quantum</h3>
+                <input type="number" id="quantum">
             </div>
-
+            <div id="message"></div>
             <button id="params-btn">Continuar</button>
         </div>
 
-        <div id="processo-screen" class="screen">
-            <div class="process-header">
-                <h2 id="process-text">Processo <span id="num-process">1</span></h2>
+        <div id="process-screen" class="screen">
+            <div class="header">
+                <h2 id="process-text"><span id="num-process">1</span> PROCESSOS</h2>
             </div>
             
+            <div id="process-container"></div>
             <button id="process-btn">Continuar</button>
+        </div>
+
+    <div class="screen" id="box">
+        <div class="container-info">
+            <h2>INFORMAÇÕES</h2>
+            <div class="box-info">
+                <h3>Title</h3>
+            </div>
+        </div>
+            <div id="simulation-screen" class="simulation">
+                <h3>SIMULAÇÃO</h3>
+                <div>
+                    <table>
+                        <thead>
+                            <tr id="time"></tr>
+                        </thead>
+                        <tbody id="quantProcess">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
     </div>
     <script src="frontend/script.js" type="module">

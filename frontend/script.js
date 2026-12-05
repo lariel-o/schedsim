@@ -1,4 +1,6 @@
 import { Process } from "../backend/process.js"
+import { KernelStatus } from "../backend/kernel.js"
+import roundRobin from "../backend/algorithms/roundRobin.js"
 
 //DOM Elements
 // Screens
@@ -68,12 +70,12 @@ function testParams () {
     nProcess = inputNProcess.value;
     document.getElementById("num-process").innerHTML = nProcess;
 
-    if (((selectEscalonador.value === "valor1" || selectEscalonador.value === "valor2" || selectEscalonador.value === "valor5") && nProcess > 0) || 
+    if (((selectEscalonador.value === "valor1" || selectEscalonador.value === "valor2" ||
+        selectEscalonador.value === "valor5" || selectEscalonador.value === "valor6") && nProcess > 0) || 
         ((selectEscalonador.value === "valor3" || selectEscalonador.value === "valor4") && quantum.value > 0 && nProcess > 0)) {
         showProcess()
     } else {
         paramsMessage.innerHTML = "Verique os dados novamente"
-        testParams()
     }
 }
 
@@ -103,7 +105,7 @@ function showProcess () {
             "<h3>Execução P"+ i +"</h3><input type=\"number\" placeholder=\"Apenas números naturais\" id=\"te-"+ i +"\"></div>"
             i = i + 1;
         } 
-    } else if (escalonador === "valor5") {
+    } else if (escalonador === "valor5" || escalonador === "valor6") {
         while (i <= nProcess) {
             processContainer.innerHTML += "<div id=\"box-process"+ i +"\">"+
             "<h3>Chegada P"+ i +"</h3><input type=\"number\" placeholder=\"Apenas números naturais\" id=\"tc-"+ i +"\">"+
@@ -114,36 +116,74 @@ function showProcess () {
     }
 
     //Deve executar testProcesses(), porém não tive tempo de garantir o preenchimento dos dados
-    processButton.addEventListener("click", startSimulation)
+    processButton.addEventListener("click", testProcesses)
 }
 
+let processes
 function testProcesses () {
     var i = 1;
-    var chegada
-    var execução
+    processes = []
 
-    processMessage.innerHTML = test.value
-    if (selectEscalonador.value === valor1) {
+    if (selectEscalonador.value === "valor1" || selectEscalonador.value === "valor2" || selectEscalonador.value === "valor3") {
         var isDataCorrect = true
         while (i <= nProcess) {
-            chegada = document.getElementById("tc-"+i)
-            execução = document.getElementById("te-"+i)
-
-            if (!(chegada.value >= 0 && execução.value > 0)) {
-                processMessage.innerHTML = "Preencha todos os dados do processo " + i
+            if (!(document.getElementById("tc-"+i).value >= 0 && document.getElementById("te-"+i).value > 0)) {
+                processMessage.innerHTML = "Preencha todos os dados do processo"
                 i = nProcess + 1
                 isDataCorrect = false
+            } else {
+                processes.push(new Process(document.getElementById("tc-"+i).value, document.getElementById("te-"+i).value, 
+                null, null))
             }
-            
             i += 1
         } 
         if (isDataCorrect) {
             startSimulation()
         } else {
+            i = nProcess + 1
+            testProcesses()
+        }
+    } else if (selectEscalonador.value === "valor4") {
+        var isDataCorrect = true
+        while (i <= nProcess) {
+            if (!(document.getElementById("tc-"+i).value >= 0 && document.getElementById("te-"+i).value > 0 && 
+                document.getElementById("d-"+i).value > 0)) {
+                processMessage.innerHTML = "Preencha todos os dados do processo"
+                i = nProcess + 1
+                isDataCorrect = false
+            } else {
+                processes.push(new Process(document.getElementById("tc-"+i).value, document.getElementById("te-"+i).value, 
+                document.getElementById("d-"+i).value, null))
+            }
+            i += 1
+        } 
+        if (isDataCorrect) {
+            startSimulation()
+        } else {
+            i = nProcess + 1
+            testProcesses()
+        }
+    } else if (selectEscalonador.value === "valor5" || selectEscalonador.value === "valor6") {
+        var isDataCorrect = true
+        while (i <= nProcess) {
+            if (!(document.getElementById("tc-"+i).value >= 0 && document.getElementById("te-"+i).value > 0 && 
+                document.getElementById("p-"+i).value >= 0)) {
+                processMessage.innerHTML = "Preencha todos os dados do processo"
+                i = nProcess + 1
+                isDataCorrect = false
+            } else {
+                processes.push(new Process(document.getElementById("tc-"+i).value, document.getElementById("te-"+i).value, 
+                null, document.getElementById("p-"+i).value))
+            }
+            i += 1
+        } 
+        if (isDataCorrect) {
+            startSimulation()
+        } else {
+            i = nProcess + 1
             testProcesses()
         }
     }
-    
 }
 
 function startSimulation() {
@@ -151,14 +191,61 @@ function startSimulation() {
     simulationScreen.classList.add("active")
     activeScreen += 1
 
-    timeExecution.innerHTML += "<th scope=\"row\"></th>"
-
-    /* Entre o th deve haver nProcess <td></td> */
-    let i = 1;
+    /* executedProcess - processo que foi executado 
+        inOverload - mostra se houve sobrecarga
+    */
+    let i = 1
     while (i <= nProcess) {
-        quantProcess.innerHTML += "<tr><th scope=\"col\">P"+ i +"</th></tr>"
-        timeExecution.innerHTML += "<th scope=\"row\">"+ i +"</th>"
+        quantProcess.innerHTML += "<tr id=\"proc"+ i +"\"><th scope=\"col\" >P"+ i +"</th></tr>"
         i += 1
     }
+    timeExecution.innerHTML += "<th scope=\"row\"></th>"
+    
+    const kernel = new KernelStatus()
+    kernel.setOverload(1)
 
+    if (escalonador === "valor2") {
+        kernel.changeAlgorithm("SJF")
+    } else if (escalonador === "valor3") {
+        kernel.changeAlgorithm("Round Robin")
+        kernel.setQuantum(quantum.value)
+    } else if (escalonador === "valor4") {
+        kernel.changeAlgorithm("EDF")
+        kernel.setQuantum(quantum.value)
+    } else if (escalonador === "valor5") {
+        kernel.changeAlgorithm("priority")
+    } else if (escalonador === "valor6") {
+        kernel.changeAlgorithm("CFS")
+    }
+
+    var stop = false
+    var lastProcess = 0
+    kernel.onTick(({ currentTime, executedProcess, inOverload, readyList, scheduledList }) => {
+        if (!executedProcess && readyList.length === 0 && scheduledList.length === 0) {
+            stop = true
+            return
+        } else {
+            let j = 1
+            while (j <= nProcess) {
+                if (executedProcess.PID === j-1) {
+                    document.getElementById("proc"+j).innerHTML += "<td class=\"exec\"></td>"
+                }
+
+                j++
+            }
+        }
+
+        timeExecution.innerHTML += "<th scope=\"row\">"+(currentTime+1)+"</th>"
+    })
+
+    const time = setInterval(() => {
+                    if (stop) {
+                        clearInterval(time)
+                    }
+                    kernel.tick()
+                }, 500)
+
+    for (let p of processes) {
+        kernel.scheduleProcess(p)
+    }
 }

@@ -16,11 +16,6 @@ body{
     font-family: sans-serif;
 }
 
-body voltar-btn {
-    align-self: flex-start;
-    justify-self: left;
-}
-
 .box {
     border-radius: 1rem;
     box-shadow: 0 10px 30 px rgba(0, 0, 0, 0.1);
@@ -247,6 +242,18 @@ td {
   border: 1px solid rgb(160 160 160);
   background-color: white;
   padding: 8px 10px;
+}
+
+.exec {
+    background-color: lightgreen;
+}
+
+.overload {
+    background-color: lightcoral;
+}
+
+.empty {
+    background-color: white;
 }
 
 th {

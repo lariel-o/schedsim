@@ -194,58 +194,80 @@ function startSimulation() {
     /* executedProcess - processo que foi executado 
         inOverload - mostra se houve sobrecarga
     */
-    let i = 1
-    while (i <= nProcess) {
-        quantProcess.innerHTML += "<tr id=\"proc"+ i +"\"><th scope=\"col\" >P"+ i +"</th></tr>"
-        i += 1
+    for(let i = 1; i <= nProcess; i++) {
+        quantProcess.innerHTML += `<tr id="proc${i}"><th scope="col">P${i}</th></tr>`
     }
     timeExecution.innerHTML += "<th scope=\"row\"></th>"
     
     const kernel = new KernelStatus()
-    kernel.setOverload(1)
-
-    if (escalonador === "valor2") {
-        kernel.changeAlgorithm("SJF")
-    } else if (escalonador === "valor3") {
-        kernel.changeAlgorithm("Round Robin")
-        kernel.setQuantum(quantum.value)
-    } else if (escalonador === "valor4") {
-        kernel.changeAlgorithm("EDF")
-        kernel.setQuantum(quantum.value)
-    } else if (escalonador === "valor5") {
-        kernel.changeAlgorithm("priority")
-    } else if (escalonador === "valor6") {
-        kernel.changeAlgorithm("CFS")
-    }
-
-    var stop = false
-    var lastProcess = 0
-    kernel.onTick(({ currentTime, executedProcess, inOverload, readyList, scheduledList }) => {
-        if (!executedProcess && readyList.length === 0 && scheduledList.length === 0) {
-            stop = true
-            return
-        } else {
-            let j = 1
-            while (j <= nProcess) {
-                if (executedProcess.PID === j-1) {
-                    document.getElementById("proc"+j).innerHTML += "<td class=\"exec\"></td>"
-                }
-
-                j++
-            }
-        }
-
-        timeExecution.innerHTML += "<th scope=\"row\">"+(currentTime+1)+"</th>"
-    })
-
-    const time = setInterval(() => {
-                    if (stop) {
-                        clearInterval(time)
-                    }
-                    kernel.tick()
-                }, 500)
+    kernel.setOverload(2)
+    kernel.setQuantum(Number(quantum.value))
 
     for (let p of processes) {
         kernel.scheduleProcess(p)
     }
+
+    // Define the correct algorithm to be used by the kernel
+    const algorithmNameMap = new Map();
+    algorithmNameMap.set("valor2", "SJF")
+    algorithmNameMap.set("valor3", "Round Robin")
+    algorithmNameMap.set("valor4", "EDF")
+    algorithmNameMap.set("valor5", "Priority")
+    algorithmNameMap.set("valor6", "CFS")
+
+    kernel.changeAlgorithm(algorithmNameMap.get(escalonador))
+    console.log(kernel.algorithm)
+
+    let stop = false
+    let lastProcess = 0
+    kernel.onTick(({ currentTime, executedProcess, inOverload, readyList, scheduledList }) => {
+        if (!executedProcess && readyList.length === 0 && scheduledList.length === 0) {
+            stop = true
+            return
+        } 
+
+        console.log(currentTime, executedProcess, inOverload)
+
+        for (let i = 0; i < nProcess; i++) {
+            // Just pass if don't have anything to do
+            if(!inOverload && !executedProcess) {
+                continue
+            }
+
+            // Verify if the CPU is in overload and if it's trying to draw in the correct place
+            if (inOverload) {
+                if(lastProcess === i) {
+                    document.getElementById(`proc${i+1}`).innerHTML += `<td class="overload"></td>`
+                } else {
+                    document.getElementById(`proc${i+1}`).innerHTML += `<td class="empty"></td>`
+                }
+
+                continue
+            }
+
+            // Verify if the process with PID i was executed
+            if (!inOverload && executedProcess.PID === i) {
+                document.getElementById(`proc${i+1}`).innerHTML += `<td class="exec"></td>`
+                lastProcess = executedProcess.PID
+            }
+
+            // Verify if the process is 
+            if (executedProcess.PID !== i) {
+                document.getElementById(`proc${i+1}`).innerHTML += `<td class="empty"></td>`
+                lastProcess = executedProcess.PID
+            }
+        }
+
+        timeExecution.innerHTML += `<th scope="row">${(currentTime + 1)}</th>`
+    })
+
+    const time = setInterval(() => {
+        if (stop) {
+            clearInterval(time)
+            return
+        }
+
+        kernel.tick()
+    }, 500)
+
 }

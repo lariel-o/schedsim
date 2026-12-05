@@ -42,6 +42,7 @@ class ProcessDispatcher {
                 this.logger.add(logs["#3"][2])
 
                 const process = this.scheduledList.splice(i, 1)[0]
+                process.vruntime = currentTime
                 this.addToReadyList(process)
                 i--
 
@@ -265,6 +266,7 @@ class KernelStatus {
     // Execute a single simulator tick
     tick() {
         let inOverload = false
+        const isCFS = this.algorithm === this.availableAlgorithms["CFS"]
 
         // ========================== Overload section
         if(this.runningOverload > 0) {
@@ -286,7 +288,7 @@ class KernelStatus {
             // Check if any process missed its deadline
             this.dispatcher.checkDeadlines(this.currentTime)
 
-            const quantumReached = this.quantum > 0 && this.runningQuantum === this.quantum
+            const quantumReached = !isCFS && this.quantum > 0 && this.runningQuantum === this.quantum
 
             if(quantumReached) {
                 this.runningQuantum = 0
@@ -294,7 +296,7 @@ class KernelStatus {
             }
 
             // Check if context switch overload should start due to quantum expiration or early finish
-            if(this.quantum > 0 && this.overload > 0) {
+            if(!isCFS && this.quantum > 0 && this.overload > 0) {
                 if(quantumReached && !processFinished && this.dispatcher.runningProcess) {
                     inOverload = this.startOverload(logs["#8"][0])
                 } else if(processFinished && !quantumReached) {
@@ -334,7 +336,7 @@ class KernelStatus {
             // ========================== Final section
             // If exists a process running now, increments timeAtCPU by 1
             if(!inOverload && this.dispatcher.executeRunningProcess()) {
-                if(this.quantum > 0) {
+                if(!isCFS && this.quantum > 0) {
                     this.logger.add(logs["#7"][1])
                     this.runningQuantum++
                 }

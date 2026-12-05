@@ -1,282 +1,346 @@
-/* Basic Reset */
+/* ================= Design Tokens ================= */
+:root {
+    --bg-page: #f5ead0;
+    --bg-surface: #ffffff;
+    --bg-subtle: #f8f9fa;
+    --bg-input: #e6e6e6;
 
+    --color-primary: #1f3b60;
+    --color-primary-hover: #00193a;
+    --color-accent: #ffc24f;
+
+    --text-dark: #353434;
+    --text-muted: #666666;
+    --text-light: #ffffff;
+
+    --border-light: #e0e0e0;
+    --border-input: #b8b8b8;
+    --border-cell: #a0a0a0;
+
+    --cell-exec: lightgreen;
+    --cell-overload: lightcoral;
+    --cell-empty: #ffffff;
+}
+
+/* ================= Reset & Base Layout ================= */
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
 }
 
-body{
-    background: #f5ead0;
-    display: flex;
-    justify-content: center;
-    align-items: center;
+body {
+    background-color: var(--bg-page);
     min-height: 100vh;
-    padding: 1rem;
+    padding: 2rem;
     font-family: sans-serif;
-}
-
-.box {
-    border-radius: 1rem;
-    box-shadow: 0 10px 30 px rgba(0, 0, 0, 0.1);
-    height: 30rem;
-    width: 40rem;
-    overflow: hidden;
-    position: absolute;
-    background-color: white;
+    display: grid;
+    grid-template-columns: minmax(0, min(90vw, 1150px));
+    align-content: center;
+    justify-content: center;
+    gap: 0.75rem;
 }
 
 .container {
-    background-color: white;
+    background-color: var(--bg-surface);
     border-radius: 1rem;
-    box-shadow: 0 10px 30 px rgba(0, 0, 0, 0.1);
-    width: 50%;
-    max-width: 50rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    width: 100%;
+    min-height: 36rem;
     overflow: hidden;
     position: relative;
+    display: flex;
+    flex-direction: column;
 }
 
-.header {
-    color: #ffc24f;
-    margin-bottom: 20px;
-    font-size: 1.5rem;
-    font-family: Helvetica;
-}
-
-/* Screens */
-.screen {
-    display: none;
-    padding: 2rem;
-    text-align: center;
-}
-
-.screen.active {
-    display: block;
-}
-
-/* Buttons */
-#container button {
-    background-color: #1f3b60;
-    color: white;
-    border: none;
-    border-radius: 10px;
-    padding: 15px 30px;
-    font-size: 1.1rem;
-    cursor: pointer;
-    transition: background-color 0.3s ease;
-    margin-top: 10px;
-}
-
-#container button:hover {
-    background-color: #00193a;
-}
-
+/* ================= Navigation & Buttons ================= */
 #voltar-btn {
-    color: white;
-    background-color: #f5ead0;
-    border-radius: 10px;
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: transparent;
     border: none;
-    width: 2rem;
-    height: 2rem;
-    align-self: first baseline;
+    border-radius: 50%;
+    width: 2.25rem;
+    height: 2.25rem;
+    cursor: pointer;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+#voltar-btn:hover {
+    transform: translateX(-2px);
+    opacity: 0.8;
 }
 
 #voltar-btn img {
     width: 100%;
     height: 100%;
+    display: block;
 }
 
-/* Start screen */
-#start-screen h1 {
-    color: #ffc24f;
-    margin-bottom: 20px;
-    font-size: 2.5rem;
-    font-family: Helvetica;
+#container button {
+    background-color: var(--color-primary);
+    color: var(--text-light);
+    border: none;
+    border-radius: 10px;
+    padding: 0.9rem 2rem;
+    font-size: 1.05rem;
+    cursor: pointer;
+    transition: background-color 0.25s ease;
+    margin-top: 0.75rem;
 }
 
-#start-screen p {
-    color: #666;
-    margin-bottom: 30px;
-    font-size: 1.1rem;
-    font-family: sans-serif;
+#container button:hover {
+    background-color: var(--color-primary-hover);
 }
 
-/* Params Screen */
-.params-container {
-    background-color: white;
-    border-radius: 0.1rem;
-    width: 100%;
-    max-width: 190px;
-    overflow: hidden;
-    position: relative;
-    justify-self: center;
-    margin-bottom: 30px;
+/* ================= Screens ================= */
+.screen {
+    display: none;
+    padding: 2.5rem;
+    text-align: center;
+    flex: 1;
 }
 
-#params-screen h3 {
-    color: #1f3b60;
-    margin-bottom: 1px;
-    margin-top: 10px;
-    margin-left: 10px;
-    font-size: 1rem;
-    font-family: Helvetica;
-    justify-self: left;
-}
-
-#params-screen input {
-    width: 180px;
-    height: 30px;
-    font-family: sans-serif;
-    border-radius: 0.5rem;
-    background-color: #e6e6e6;
-}
-
-#params-screen select {
-    width: 180px;
-    height: 30px;
-    font-family: sans-serif;
-    border-radius: 0.5rem;
-    background-color: #e6e6e6;
-}
-
-/* Params screen */
-#process-container {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-}
-
-#process-container div{
-    margin-top: 10px;
-    margin-bottom: 10px;
-    background-color: white;
-    height: 100%;
-}
-
-#process-container h3{
-    margin-left: 3.7rem;
-    justify-self: left;
-    font-size: 1.2rem;
-    margin-bottom: 2px;
-    margin-top: 5px;
-    color: #353434;
-}
-
-#process-container input {
-    border-radius: 5px;
-    height: 20px;
-    border-color: #686868;
-}
-
-/* Simulation Screen*/
-.screen .simulation {
-    min-height: 300px;
-    overflow: auto;
-}
-
-.screen .container-info {
-    position:absolute;
-    width: 30%;
-    height: 85%;
-    margin-bottom: 30px;
-    display: flex;
-    background-color: #1f3b60;
-    color: white;
-    transition: transform 0.5s ease-in-out, border-radius 0.5s ease-in-out;
-    overflow: hidden;
-    border-radius: 1rem 0 0 1rem;
-}
-
-.screen .simulation.toggle .container-info {
-    transform: translateX(0);
-    border-radius: 0 50% 50% 0;
-    background-color: #1f3b60;
-}
-
-.screen .container-info .box-info {
-    position: absolute;
+.screen.active {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 20px;
-    padding: 0 50px;
+    justify-content: center;
 }
 
-.screen .container-info h2{
-    text-align: center;
+.header {
+    color: var(--color-accent);
+    margin-bottom: 1.5rem;
+    font-size: 1.5rem;
+    font-family: Helvetica, sans-serif;
+}
+
+/* ================= Start Screen ================= */
+#start-screen h1 {
+    color: var(--color-accent);
+    margin-bottom: 1rem;
+    font-size: 2.75rem;
+    font-family: Helvetica, sans-serif;
+}
+
+#start-screen p {
+    color: var(--text-muted);
+    margin-bottom: 2rem;
+    font-size: 1.1rem;
+}
+
+/* ================= Params Screen ================= */
+.params-container {
+    width: 100%;
+    max-width: 22rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    margin-bottom: 1.5rem;
+    text-align: left;
+}
+
+#params-screen h3 {
+    color: var(--color-primary);
+    margin-top: 0.65rem;
+    font-size: 1rem;
+    font-family: Helvetica, sans-serif;
+}
+
+#params-screen input,
+#params-screen select {
+    width: 100%;
+    height: 2.4rem;
+    padding: 0 0.75rem;
+    font-family: sans-serif;
+    font-size: 0.95rem;
+    border: 1px solid var(--border-input);
+    border-radius: 0.5rem;
+    background-color: var(--bg-input);
+}
+
+#message,
+#process-msg {
+    color: #c0392b;
+    font-size: 0.95rem;
+    min-height: 1.25rem;
+    margin-bottom: 0.5rem;
+}
+
+/* ================= Process Screen ================= */
+#process-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1.25rem;
+    width: 100%;
+    max-width: 52rem;
+    margin-bottom: 1.5rem;
+}
+
+#process-container div {
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--border-light);
+    border-radius: 0.75rem;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    text-align: left;
+}
+
+#process-container h3 {
+    font-size: 0.95rem;
+    margin-top: 0.35rem;
+    color: var(--text-dark);
+}
+
+#process-container input {
+    width: 100%;
+    height: 2.2rem;
+    padding: 0 0.65rem;
+    border: 1px solid var(--border-input);
+    border-radius: 0.5rem;
+    background-color: var(--bg-surface);
+    font-size: 0.95rem;
+}
+
+/* ================= Simulation Screen ================= */
+#box.screen.active {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    grid-template-rows: auto 1fr;
+    gap: 1.25rem 2rem;
+    align-items: stretch;
+    text-align: left;
+}
+
+.screen .container-info {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    width: 100%;
+    height: 100%;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    background-color: var(--color-primary);
+    color: var(--text-light);
+    border-radius: 0.75rem;
+    overflow: hidden;
+}
+
+.screen .container-info .box-info {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.screen .container-info h2 {
+    text-align: left;
     font-family: sans-serif;
     font-size: 1rem;
-    margin-top: 20px;
 }
 
 #escalonador-info {
-    display: flex;
-    margin-top: 30px;
-    margin-left: 5px;
+    margin-top: 0.5rem;
 }
 
 #title-info {
-    display: flex;
+    font-size: 1.1rem;
+    letter-spacing: 0.5px;
 }
 
 #title-simulator {
-    color: #ffc24f;
+    grid-column: 2;
+    grid-row: 1;
+    color: var(--color-accent);
     font-family: sans-serif;
     font-size: 1.5rem;
-    margin-left: 40%;
+    text-align: center;
+}
+
+.screen .simulation {
+    grid-column: 2;
+    grid-row: 2;
+    width: 100%;
+    min-height: 300px;
+    overflow-x: auto;
+    display: flex;
+    align-items: flex-start;
 }
 
 #simulation-screen div {
-    background-color: white;
-    margin-left: 40%;
+    background-color: var(--bg-surface);
 }
 
+/* ================= Gantt Table ================= */
 table {
     border-collapse: collapse;
     font-family: sans-serif;
-    font-size: 0.8rem;
-    letter-spacing: 1px;
-    overflow: auto;
+    font-size: 0.85rem;
+    letter-spacing: 0.5px;
 }
 
 td {
-  border: 1px solid rgb(160 160 160);
-  background-color: white;
-  padding: 8px 10px;
+    border: 1px solid var(--border-cell);
+    background-color: var(--cell-empty);
+    padding: 8px 10px;
+    min-width: 2rem;
 }
 
 .exec {
-    background-color: lightgreen;
+    background-color: var(--cell-exec);
 }
 
 .overload {
-    background-color: lightcoral;
+    background-color: var(--cell-overload);
 }
 
 .empty {
-    background-color: white;
+    background-color: var(--cell-empty);
 }
 
 th {
-  border: 1px none rgb(160 160 160);
-  padding: 8px 10px;
+    border: 1px none var(--border-cell);
+    padding: 8px 10px;
 }
 
 td:last-of-type {
-  text-align: center;
+    text-align: center;
 }
 
-/* Responsive Design */
-@media (max-width:500px) {
-    .screen {
+/* ================= Responsive Design ================= */
+@media (max-width: 768px) {
+    body {
         padding: 1rem;
+    }
+
+    .container {
+        min-height: auto;
+    }
+
+    .screen {
+        padding: 1.5rem;
     }
 
     #start-screen h1 {
         font-size: 2rem;
     }
 
-    button {
-        padding: 12px 25px;
-        font-size: 1rem;
+    #box.screen.active {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto;
+    }
+
+    .screen .container-info {
+        grid-column: 1;
+        grid-row: auto;
+    }
+
+    #title-simulator,
+    .screen .simulation {
+        grid-column: 1;
     }
 }

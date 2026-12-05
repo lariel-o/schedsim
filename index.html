@@ -1,97 +1,80 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Schedsim</title>
-    <link rel="stylesheet" href="frontend/style.css">
-</head>
-<body>
-    <button id="voltar-btn">
-        <img src="frontend/Images/volte.png" alt="">
-    </button>
-    <div class="container" id="container">
-        <div class="screen active" id="start-screen">
-            <h1>Schedsim</h1>
-            <p>Este é um simulador de escalonador de processos.</p>
-            <button id="start-btn">Começar</button>
-        </div>
-        
-        <div class="screen" id="params-screen">
-            <div class="header">
-                <h2 id="params-text">PARÂMETRO</h2>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Schedsim</title>
+        <link rel="stylesheet" href="frontend/style.css">
+    </head>
+    <body>
+        <button id="voltar-btn">
+            <img src="frontend/Images/volte.png" alt="">
+        </button>
+        <div class="container" id="container">
+            <div class="screen active" id="start-screen">
+                <h1>Schedsim</h1>
+                <p>Este é um simulador de escalonador de processos.</p>
+                <button id="start-btn">Começar</button>
             </div>
 
-            <div id="params-container" class="params-container">
-                <h3>N° de processos</h3>
-                <input type="number" id="n-process">
-                <h3>Escalonador</h3>
-                <select name="select" id="escalonador">
-                    <option value="valor1" selected>FIFO</option>
-                    <option value="valor2">Shortest Job First</option>
-                    <option value="valor3">Round Robin</option>
-                    <option value="valor4">Earliest Deadline First</option>
-                    <option value="valor5">Algoritmo de Prioridade</option>
-                    <option value="valor6">Completly Fair Scheduler</option>
-                </select>
-                <h3>Quantum</h3>
-                <input type="number" id="quantum">
-            </div>
-            <div id="message"></div>
-            <button id="params-btn">Continuar</button>
-        </div>
+            <div class="screen" id="params-screen">
+                <div class="header">
+                    <h2 id="params-text">PARÂMETRO</h2>
+                </div>
 
-        <div id="process-screen" class="screen">
-            <div class="header">
-                <h2 id="process-text"><span id="num-process">1</span> PROCESSOS</h2>
+                <div id="params-container" class="params-container">
+                    <h3>N° de processos</h3>
+                    <input type="number" id="n-process">
+                    <h3>Escalonador</h3>
+                    <select name="select" id="escalonador">
+                        <option value="valor1" selected>FIFO</option>
+                        <option value="valor2">Shortest Job First</option>
+                        <option value="valor3">Round Robin</option>
+                        <option value="valor4">Earliest Deadline First</option>
+                        <option value="valor5">Algoritmo de Prioridade</option>
+                        <option value="valor6">Completly Fair Scheduler</option>
+                    </select>
+                    <h3>Quantum</h3>
+                    <input type="number" id="quantum">
+                </div>
+                <div id="message"></div>
+                <button id="params-btn">Continuar</button>
             </div>
-            
-            <div id="process-container"></div>
-            <h3 id="process-msg"></h3>
-            <button id="process-btn">Continuar</button>
-        </div>
 
-    <div class="screen" id="box">
-        <div class="container-info">
-            <h2 id="escalonador-info">Escalonador: </h2>
-            <h2></h2>
-            <div class="box-info">
-                <h3 id="title-info">INFORMAÇÕES</h3>
+            <div id="process-screen" class="screen">
+                <div class="header">
+                    <h2 id="process-text"><span id="num-process">1</span> PROCESSOS</h2>
+                </div>
+
+                <div id="process-container"></div>
+                <h3 id="process-msg"></h3>
+                <button id="process-btn">Continuar</button>
             </div>
-        </div>
-            <h3 id="title-simulator">SIMULAÇÃO</h3>
-            <div id="simulation-screen" class="simulation">
-                <div>
-                    <table>
-                        <thead>
-                            <tr id="time"></tr>
-                        </thead>
-                        <tbody id="quantProcess">
-                        </tbody>
-                    </table>
+
+            <div class="screen" id="box">
+                <div class="container-info">
+                    <h2 id="escalonador-info">Escalonador: </h2>
+                    <h2></h2>
+                    <div class="box-info">
+                        <h3 id="title-info">INFORMAÇÕES</h3>
+                    </div>
+                </div>
+                <h3 id="title-simulator">SIMULAÇÃO</h3>
+                <div id="simulation-screen" class="simulation">
+                    <div>
+                        <table>
+                            <thead>
+                                <tr id="time"></tr>
+                            </thead>
+                            <tbody id="quantProcess">
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <script src="frontend/script.js" type="module">
-        /*import { pseudoKernelStatus } from './backend/control/main.js'
-        import { Process } from './backend/process/main.js'
-
-        pseudoKernelStatus.setQuantum(2)
-        pseudoKernelStatus.setOverload(4)
-        pseudoKernelStatus.changeAlgorithm("EDF")
-
-        pseudoKernelStatus.onTick(()=>{
-            console.log("Hi")
-        })
-
-        pseudoKernelStatus.scheduleProcess(new Process(0, 10, 9, 6)) // pid 0
-        pseudoKernelStatus.scheduleProcess(new Process(2, 10 , 7, 9)) // pid 1
-        pseudoKernelStatus.scheduleProcess(new Process(5, 10, 8, 16)) // pid 2
-        pseudoKernelStatus.scheduleProcess(new Process(4, 10, 9, 4)) // pid 3
-        pseudoKernelStatus.scheduleProcess(new Process(0, 10, 10, 5)) // pid 4
-        pseudoKernelStatus.startSimulator(4) */
-    </script>
-</body>
+        <script src="frontend/script.js" type="module">
+        </script>
+    </body>
 </html>

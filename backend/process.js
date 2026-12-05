@@ -8,6 +8,7 @@ class Process {
     waitingTime     = 0
     finishedAt      = null
     missedDeadline  = false
+    vruntime        = 0
 
     constructor(startsAt, finishAfter, deadlineAfter, priority) {
         this.PID            = lastPID
@@ -15,6 +16,7 @@ class Process {
         this.finishAfter    = finishAfter
         this.deadlineAfter  = deadlineAfter
         this.priority       = priority
+        this.vruntime       = startsAt ?? 0
 
         lastPID++
     }
@@ -36,7 +38,17 @@ class Process {
 
     hasMissedDeadline(currentTime) { return this.deadlineAfter !== null && this.deadlineAfter < currentTime }
 
-    executeTick() { this.timeAtCPU++ }
+    executeTick() {
+        this.timeAtCPU++
+        this.updateVruntime()
+    }
+
+    updateVruntime(deltaTime = 1) {
+        if(this.priority !== null && this.priority !== undefined) {
+            const weight = Math.pow(1.25, this.priority - 1)
+            this.vruntime += deltaTime * weight
+        }
+    }
 
     waitTick() { this.waitingTime++ }
 

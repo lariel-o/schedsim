@@ -35,8 +35,8 @@ body voltar-btn {
     background-color: white;
     border-radius: 1rem;
     box-shadow: 0 10px 30 px rgba(0, 0, 0, 0.1);
-    width: 100%;
-    max-width: 600px;
+    width: 50%;
+    max-width: 50rem;
     overflow: hidden;
     position: relative;
 }
@@ -144,6 +144,7 @@ body voltar-btn {
     background-color: #e6e6e6;
 }
 
+/* Params screen */
 #process-container {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -153,10 +154,11 @@ body voltar-btn {
     margin-top: 10px;
     margin-bottom: 10px;
     background-color: white;
+    height: 100%;
 }
 
 #process-container h3{
-    margin-left: 2rem;
+    margin-left: 3.7rem;
     justify-self: left;
     font-size: 1.2rem;
     margin-bottom: 2px;
@@ -173,25 +175,20 @@ body voltar-btn {
 /* Simulation Screen*/
 .screen .simulation {
     min-height: 300px;
+    overflow: auto;
 }
 
 .screen .container-info {
-    position: absolute;
+    position:absolute;
     width: 30%;
-    height: 330px;
+    height: 85%;
+    margin-bottom: 30px;
     display: flex;
     background-color: #1f3b60;
     color: white;
     transition: transform 0.5s ease-in-out, border-radius 0.5s ease-in-out;
     overflow: hidden;
     border-radius: 1rem 0 0 1rem;
-}
-
-.screen .container-info h2{
-    text-align: center;
-    font-family: sans-serif;
-    font-size: 1rem;
-    margin-top: 20px;
 }
 
 .screen .simulation.toggle .container-info {
@@ -201,7 +198,7 @@ body voltar-btn {
 }
 
 .screen .container-info .box-info {
-    position: relative;
+    position: absolute;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -209,7 +206,24 @@ body voltar-btn {
     padding: 0 50px;
 }
 
-#simulation-screen h3 {
+.screen .container-info h2{
+    text-align: center;
+    font-family: sans-serif;
+    font-size: 1rem;
+    margin-top: 20px;
+}
+
+#escalonador-info {
+    display: flex;
+    margin-top: 30px;
+    margin-left: 5px;
+}
+
+#title-info {
+    display: flex;
+}
+
+#title-simulator {
     color: #ffc24f;
     font-family: sans-serif;
     font-size: 1.5rem;
@@ -226,11 +240,12 @@ table {
     font-family: sans-serif;
     font-size: 0.8rem;
     letter-spacing: 1px;
+    overflow: auto;
 }
 
 td {
   border: 1px solid rgb(160 160 160);
-  background-color: lightgreen;
+  background-color: white;
   padding: 8px 10px;
 }
 

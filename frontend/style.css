@@ -201,6 +201,16 @@ body {
     color: var(--text-dark);
 }
 
+.preemptive-params {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.preemptive-params.hidden {
+    display: none;
+}
+
 #process-container input {
     width: 100%;
     height: 2.2rem;

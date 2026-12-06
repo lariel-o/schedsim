@@ -3,12 +3,12 @@ import { KernelStatus } from "../backend/kernel.js"
 import { spaRouter } from "./spa.js"
 
 const ALGORITHM_CONFIG = {
-    valor1: { key: "FIFO", label: "FIFO", requiresQuantum: false, extraField: null },
-    valor2: { key: "SJF", label: "Shortest Job First", requiresQuantum: false, extraField: null },
-    valor3: { key: "Round Robin", label: "Round Robin", requiresQuantum: true, extraField: null },
-    valor4: { key: "EDF", label: "Earliest Deadline First", requiresQuantum: true, extraField: "deadline" },
-    valor5: { key: "Priority", label: "Algoritmo de Prioridade", requiresQuantum: false, extraField: "priority" },
-    valor6: { key: "CFS", label: "Completely Fair Scheduler", requiresQuantum: false, extraField: "priority" }
+    valor1: { key: "FIFO", label: "FIFO", preemptive: false, requiresQuantum: false, extraField: null },
+    valor2: { key: "SJF", label: "Shortest Job First", preemptive: false, requiresQuantum: false, extraField: null },
+    valor3: { key: "Round Robin", label: "Round Robin", preemptive: true, requiresQuantum: true, extraField: null },
+    valor4: { key: "EDF", label: "Earliest Deadline First", preemptive: true, requiresQuantum: false, extraField: "deadline" },
+    valor5: { key: "Priority", label: "Algoritmo de Prioridade", preemptive: true, requiresQuantum: false, extraField: "priority" },
+    valor6: { key: "CFS", label: "Completely Fair Scheduler", preemptive: true, requiresQuantum: false, extraField: "priority" }
 }
 
 // DOM Elements
@@ -21,7 +21,9 @@ const processButton = document.getElementById("process-btn")
 
 const inputNProcess = document.getElementById("n-process")
 const selectEscalonador = document.getElementById("escalonador")
+const preemptiveParamsGroup = document.getElementById("preemptive-params")
 const inputQuantum = document.getElementById("quantum")
+const inputOverload = document.getElementById("overload")
 
 const timeExecutionRow = document.getElementById("time")
 const quantProcessBody = document.getElementById("quantProcess")
@@ -34,7 +36,8 @@ const escalonadorInfo = document.getElementById("escalonador-info")
 let simParams = {
     count: 0,
     config: ALGORITHM_CONFIG.valor1,
-    quantum: 0
+    quantum: 0,
+    overload: 0
 }
 let processes = []
 let simulationTimer = null
@@ -43,6 +46,7 @@ let simulationTimer = null
 startButton.addEventListener("click", () => spaRouter.navigateTo("params"))
 paramsButton.addEventListener("click", handleParamsSubmit)
 processButton.addEventListener("click", handleProcessesSubmit)
+selectEscalonador.addEventListener("change", syncPreemptiveFields)
 
 spaRouter.onScreenChange(({ from, to }) => {
     if (from === "simulation") {
@@ -51,6 +55,7 @@ spaRouter.onScreenChange(({ from, to }) => {
 
     if (to === "params") {
         paramsMessage.textContent = ""
+        syncPreemptiveFields()
     }
 
     if (to === "processes") {
@@ -63,24 +68,68 @@ spaRouter.onScreenChange(({ from, to }) => {
     }
 })
 
+syncPreemptiveFields()
+
 // ================= Parameter Validation
+function syncPreemptiveFields() {
+    const config = ALGORITHM_CONFIG[selectEscalonador.value]
+    paramsMessage.textContent = ""
+
+    if (!config || !config.preemptive) {
+        preemptiveParamsGroup.classList.add("hidden")
+        inputQuantum.value = ""
+        inputOverload.value = "0"
+        return
+    }
+
+    preemptiveParamsGroup.classList.remove("hidden")
+
+    if (config.requiresQuantum) {
+        inputQuantum.min = "1"
+        inputQuantum.placeholder = "Obrigatório (ex: 2)"
+    } else {
+        inputQuantum.min = "0"
+        inputQuantum.placeholder = "Opcional (0 = sem quantum)"
+    }
+}
+
 function handleParamsSubmit() {
     const count = Number(inputNProcess.value)
-    const quantumValue = Number(inputQuantum.value)
     const config = ALGORITHM_CONFIG[selectEscalonador.value]
 
     const isCountValid = Number.isInteger(count) && count > 0
-    const isQuantumValid = !config?.requiresQuantum || (Number.isInteger(quantumValue) && quantumValue > 0)
-
-    if (!config || !isCountValid || !isQuantumValid) {
+    if (!config || !isCountValid) {
         paramsMessage.textContent = "Verifique os dados novamente"
         return
+    }
+
+    let quantum = 0
+    let overload = 0
+
+    if (config.preemptive) {
+        const quantumRaw = inputQuantum.value.trim()
+        const overloadRaw = inputOverload.value.trim()
+
+        quantum = quantumRaw === "" ? 0 : Number(quantumRaw)
+        overload = overloadRaw === "" ? 0 : Number(overloadRaw)
+
+        const isQuantumValid = config.requiresQuantum
+            ? (quantumRaw !== "" && Number.isInteger(quantum) && quantum > 0)
+            : (Number.isInteger(quantum) && quantum >= 0)
+
+        const isOverloadValid = Number.isInteger(overload) && overload >= 0
+
+        if (!isQuantumValid || !isOverloadValid) {
+            paramsMessage.textContent = "Verifique os dados novamente"
+            return
+        }
     }
 
     simParams = {
         count,
         config,
-        quantum: config.requiresQuantum ? quantumValue : 0
+        quantum,
+        overload
     }
 
     spaRouter.navigateTo("processes")
@@ -184,7 +233,7 @@ function startSimulation() {
     }
 
     const kernel = new KernelStatus()
-    kernel.setOverload(2)
+    kernel.setOverload(simParams.overload)
     kernel.setQuantum(simParams.quantum)
     kernel.changeAlgorithm(simParams.config.key)
 

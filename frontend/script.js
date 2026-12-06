@@ -33,6 +33,17 @@ const quantProcessBody = document.getElementById("quantProcess")
 const paramsMessage = document.getElementById("message")
 const processMessage = document.getElementById("process-msg")
 const escalonadorInfo = document.getElementById("escalonador-info")
+const paramsSummary = document.getElementById("params-summary")
+
+// Metrics DOM Elements
+const metricAvgTurnaround = document.getElementById("metric-avg-turnaround")
+const metricThroughput = document.getElementById("metric-throughput")
+const metricIdleCpu = document.getElementById("metric-idle-cpu")
+const metricPreemptions = document.getElementById("metric-preemptions")
+const metricDeadlinesCard = document.getElementById("metric-deadlines-card")
+const metricDeadlines = document.getElementById("metric-deadlines")
+const processMetricsHead = document.getElementById("process-metrics-head")
+const processMetricsBody = document.getElementById("process-metrics-body")
 
 // Simulation State
 let simParams = {
@@ -96,8 +107,7 @@ function syncPreemptiveFields() {
 function handleParamsSubmit() {
     const count = Number(inputNProcess.value)
     const config = ALGORITHM_CONFIG[selectEscalonador.value]
-
-    const isCountValid = Number.isInteger(count) && count > 0
+const isCountValid = Number.isInteger(count) && count > 0
     if (!config || !isCountValid) {
         paramsMessage.textContent = "Verifique os dados novamente"
         return
@@ -210,6 +220,112 @@ function handleProcessesSubmit() {
     spaRouter.navigateTo("simulation")
 }
 
+// ================= Metrics Rendering
+function getContextualColumnLabel() {
+    if (simParams.config.key === "CFS")
+        return "vruntime"
+
+    if (simParams.config.extraField === "deadline")
+        return "Deadline"
+
+    if (simParams.config.extraField === "priority")
+        return "Prioridade"
+
+    return null
+}
+
+function renderProcessMetricsHeader() {
+    const contextLabel = getContextualColumnLabel()
+    const extraHeader = contextLabel ? `<th scope="col">${contextLabel}</th>` : ""
+
+    processMetricsHead.innerHTML = `
+        <th scope="col">Processo</th>
+        <th scope="col">Status</th>
+        <th scope="col">Chegada</th>
+        <th scope="col">Execução</th>
+        <th scope="col">Espera</th>
+        <th scope="col">Turnaround</th>
+        ${extraHeader}
+    `
+}
+
+function getProcessStatusBadge(process, runningProcess, readyList) {
+    if (process.missedDeadline) {
+        return `<span class="status-badge status-missed">Deadline Perdido</span>`
+    }
+
+    if (process.finishedAt !== null) {
+        return `<span class="status-badge status-finished">Concluído</span>`
+    }
+
+    if (runningProcess && runningProcess.PID === process.PID) {
+        return `<span class="status-badge status-running">Executando</span>`
+    }
+
+    if (readyList.some(ready => ready.PID === process.PID)) {
+        return `<span class="status-badge status-ready">Pronto</span>`
+    }
+
+    return `<span class="status-badge status-scheduled">Agendado</span>`
+}
+
+function renderProcessMetrics(runningProcess = null, readyList = []) {
+    const contextLabel = getContextualColumnLabel()
+    processMetricsBody.innerHTML = ""
+
+    for (const process of processes) {
+        const turnaround = process.turnaroundTime
+        const waitValue = turnaround !== null
+            ? turnaround - process.timeAtCPU
+            : process.waitingTime
+
+        let extraCell = ""
+        if (contextLabel === "vruntime") {
+            extraCell = `<td>${process.vruntime.toFixed(2)}</td>`
+        } else if (contextLabel === "Deadline") {
+            extraCell = `<td>${process.deadlineAfter} (t=${process.absoluteDeadline})</td>`
+        } else if (contextLabel === "Prioridade") {
+            extraCell = `<td>${process.priority}</td>`
+        }
+
+        processMetricsBody.innerHTML += `
+            <tr>
+                <th scope="row">P${process.PID}</th>
+                <td>${getProcessStatusBadge(process, runningProcess, readyList)}</td>
+                <td>${process.startsAt}</td>
+                <td>${process.timeAtCPU} / ${process.finishAfter}</td>
+                <td>${waitValue}</td>
+                <td>${turnaround !== null ? turnaround : "—"}</td>
+                ${extraCell}
+            </tr>
+        `
+    }
+}
+
+function renderGlobalMetrics({ activeTicks, idleTicks, preemptionCount, finishedList, missedDeadlineList }) {
+    const terminatedProcesses = [...finishedList, ...missedDeadlineList]
+    const totalTurnaround = terminatedProcesses.reduce((sum, process) => sum + process.turnaroundTime, 0)
+
+    metricAvgTurnaround.textContent = terminatedProcesses.length > 0
+        ? `${(totalTurnaround / terminatedProcesses.length).toFixed(2)} ticks`
+        : "—"
+
+    const throughput = activeTicks > 0 ? finishedList.length / activeTicks : 0
+    metricThroughput.textContent = `${throughput.toFixed(2)} proc/tick`
+
+    const idlePercent = activeTicks > 0 ? (idleTicks / activeTicks) * 100 : 0
+    metricIdleCpu.textContent = `${idlePercent.toFixed(1)}%`
+
+    metricPreemptions.textContent = String(preemptionCount)
+
+    if (simParams.config.extraField === "deadline") {
+        metricDeadlinesCard.classList.remove("hidden")
+        metricDeadlines.textContent = `${finishedList.length} / ${missedDeadlineList.length}`
+    } else {
+        metricDeadlinesCard.classList.add("hidden")
+    }
+}
+
 // ================= Simulation Execution
 function stopSimulation() {
     if (simulationTimer !== null) {
@@ -222,12 +338,26 @@ function startSimulation() {
     stopSimulation()
 
     escalonadorInfo.textContent = `Escalonador: ${simParams.config.label}`
+    paramsSummary.textContent = simParams.config.preemptive
+        ? `Quantum: ${simParams.quantum} | Sobrecarga: ${simParams.overload}`
+        : "Política não preemptiva"
+
     quantProcessBody.innerHTML = ""
     timeExecutionRow.innerHTML = `<th scope="col"></th>`
 
     for (let i = 0; i < simParams.count; i++) {
         quantProcessBody.innerHTML += `<tr id="proc${i}"><th scope="row">P${i}</th></tr>`
     }
+
+    renderProcessMetricsHeader()
+    renderProcessMetrics()
+    renderGlobalMetrics({
+        activeTicks: 0,
+        idleTicks: 0,
+        preemptionCount: 0,
+        finishedList: [],
+        missedDeadlineList: []
+    })
 
     const kernel = new KernelStatus()
     kernel.setOverload(simParams.overload)
@@ -240,8 +370,22 @@ function startSimulation() {
 
     let lastExecutedPID = null
     let consecutiveIdleTicks = 0
+    let pendingIdleTicks = 0
+    let activeTicks = 0
+    let idleTicks = 0
+    let preemptionCount = 0
 
-    kernel.onTick(({ currentTime, executedProcess, inOverload, readyList, scheduledList, missedDeadlineList }) => {
+    kernel.onTick(({
+        currentTime,
+        executedProcess,
+        runningProcess,
+        inOverload,
+        preempted,
+        readyList,
+        scheduledList,
+        finishedList,
+        missedDeadlineList
+    }) => {
         const startVertex = currentTime === 0
             ? `<span class="tick-vertex tick-start">0</span>`
             : ""
@@ -283,11 +427,35 @@ function startSimulation() {
 
         if (isIdle) {
             consecutiveIdleTicks++
-            if (consecutiveIdleTicks >= EXTRA_IDLE_TICKS) {
-                stopSimulation()
-            }
+            pendingIdleTicks++
         } else {
+            if (pendingIdleTicks > 0) {
+                activeTicks += pendingIdleTicks
+                idleTicks += pendingIdleTicks
+                pendingIdleTicks = 0
+            }
+
+            activeTicks++
+            if (!inOverload && !executedProcess) {
+                idleTicks++
+            }
+            if (preempted) {
+                preemptionCount++
+            }
             consecutiveIdleTicks = 0
+        }
+
+        renderProcessMetrics(runningProcess, readyList)
+        renderGlobalMetrics({
+            activeTicks,
+            idleTicks,
+            preemptionCount,
+            finishedList,
+            missedDeadlineList
+        })
+
+        if (isIdle && consecutiveIdleTicks >= EXTRA_IDLE_TICKS) {
+            stopSimulation()
         }
     })
 

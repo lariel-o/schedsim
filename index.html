@@ -63,23 +63,36 @@
         <div class="screen" id="box">
             <div class="container-info">
                 <h2 id="escalonador-info">Escalonador: </h2>
+                <p id="params-summary" class="params-summary"></p>
+
                 <div class="box-info">
-                    <h3 id="title-info">INFORMAÇÕES</h3>
+                    <h3 id="title-info">MÉTRICAS GLOBAIS</h3>
+                    <dl class="global-metrics-list">
+                        <div class="metric-card">
+                            <dt>Turnaround Médio</dt>
+                            <dd id="metric-avg-turnaround">—</dd>
+                        </div>
+                        <div class="metric-card">
+                            <dt>Throughput</dt>
+                            <dd id="metric-throughput">0.00 proc/tick</dd>
+                        </div>
+                        <div class="metric-card">
+                            <dt>CPU Ociosa</dt>
+                            <dd id="metric-idle-cpu">0.0%</dd>
+                        </div>
+                        <div class="metric-card">
+                            <dt>Preempções</dt>
+                            <dd id="metric-preemptions">0</dd>
+                        </div>
+                        <div class="metric-card hidden" id="metric-deadlines-card">
+                            <dt>Deadlines (OK / Perdidos)</dt>
+                            <dd id="metric-deadlines">0 / 0</dd>
+                        </div>
+                    </dl>
                 </div>
             </div>
 
             <h3 id="title-simulator">SIMULAÇÃO</h3>
-            <div id="simulation-screen" class="simulation">
-                <div>
-                    <table>
-                        <thead>
-                            <tr id="time"></tr>
-                        </thead>
-                        <tbody id="quantProcess">
-                        </tbody>
-                    </table>
-                </div>
-            </div>
 
             <div class="gantt-legend" aria-label="Legenda do gráfico de Gantt">
                 <div class="legend-item">
@@ -101,6 +114,30 @@
                 <div class="legend-item">
                     <span class="legend-swatch empty"></span>
                     <span>Inativo / Espera</span>
+                </div>
+            </div>
+
+            <div id="simulation-screen" class="simulation">
+                <div>
+                    <table>
+                        <thead>
+                            <tr id="time"></tr>
+                        </thead>
+                        <tbody id="quantProcess">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="metrics-section">
+                <h4 class="metrics-subtitle">MÉTRICAS INDIVIDUAIS</h4>
+                <div class="metrics-table-wrapper">
+                    <table class="metrics-table">
+                        <thead>
+                            <tr id="process-metrics-head"></tr>
+                        </thead>
+                        <tbody id="process-metrics-body"></tbody>
+                    </table>
                 </div>
             </div>
         </div>

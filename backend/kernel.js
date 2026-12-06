@@ -188,6 +188,7 @@ class KernelStatus {
         const tickSnapshot = {
             currentTime: this.currentTime,
             inOverload,
+            preempted: this.dispatcher.preemptedDuringTick,
             executedProcess: inOverload ? null : this.dispatcher.runningProcess,
             runningProcess: this.dispatcher.runningProcess,
             readyList: [...this.dispatcher.readyList],
@@ -264,9 +265,11 @@ class KernelStatus {
     }
 
     // Execute a single simulator tick
+// Execute a single simulator tick
     tick() {
         let inOverload = false
         const isCFS = this.algorithm === this.availableAlgorithms["CFS"]
+        this.dispatcher.resetPreemptionFlag()
 
         // ========================== Overload section
         if(this.runningOverload > 0) {

@@ -1,4 +1,5 @@
 /* ================= Design Tokens ================= */
+/* ================= Design Tokens ================= */
 :root {
     --bg-page: #f5ead0;
     --bg-surface: #ffffff;
@@ -19,6 +20,7 @@
 
     --cell-exec: lightgreen;
     --cell-overload: lightcoral;
+    --cell-deadline: #a855f7;
     --cell-empty: #ffffff;
 }
 
@@ -205,10 +207,15 @@ body {
     display: flex;
     flex-direction: column;
     gap: 0.45rem;
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
 }
 
 .preemptive-params.hidden {
-    display: none;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
 }
 
 #process-container input {
@@ -311,6 +318,18 @@ td {
 
 .overload {
     background-color: var(--cell-overload);
+}
+
+.deadline {
+    background-color: var(--cell-deadline);
+}
+
+.overload-deadline {
+    background: linear-gradient(
+        135deg,
+        var(--cell-overload) 50%,
+        var(--cell-deadline) 50%
+    );
 }
 
 .empty {

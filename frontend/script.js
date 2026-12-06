@@ -2,13 +2,15 @@ import { Process } from "../backend/process.js"
 import { KernelStatus } from "../backend/kernel.js"
 import { spaRouter } from "./spa.js"
 
+const EXTRA_IDLE_TICKS = 4
+
 const ALGORITHM_CONFIG = {
-    valor1: { key: "FIFO", label: "FIFO", preemptive: false, requiresQuantum: false, extraField: null },
-    valor2: { key: "SJF", label: "Shortest Job First", preemptive: false, requiresQuantum: false, extraField: null },
-    valor3: { key: "Round Robin", label: "Round Robin", preemptive: true, requiresQuantum: true, extraField: null },
-    valor4: { key: "EDF", label: "Earliest Deadline First", preemptive: true, requiresQuantum: false, extraField: "deadline" },
-    valor5: { key: "Priority", label: "Algoritmo de Prioridade", preemptive: true, requiresQuantum: false, extraField: "priority" },
-    valor6: { key: "CFS", label: "Completely Fair Scheduler", preemptive: true, requiresQuantum: false, extraField: "priority" }
+    valor1: { key: "FIFO", label: "FIFO", preemptive: false, extraField: null },
+    valor2: { key: "SJF", label: "Shortest Job First", preemptive: false, extraField: null },
+    valor3: { key: "Round Robin", label: "Round Robin", preemptive: true, extraField: null },
+    valor4: { key: "EDF", label: "Earliest Deadline First", preemptive: true, extraField: "deadline" },
+    valor5: { key: "Priority", label: "Algoritmo de Prioridade", preemptive: true, extraField: "priority" },
+    valor6: { key: "CFS", label: "Completely Fair Scheduler", preemptive: true, extraField: "priority" }
 }
 
 // DOM Elements
@@ -77,20 +79,18 @@ function syncPreemptiveFields() {
 
     if (!config || !config.preemptive) {
         preemptiveParamsGroup.classList.add("hidden")
+        inputQuantum.disabled = true
+        inputOverload.disabled = true
         inputQuantum.value = ""
         inputOverload.value = "0"
         return
     }
 
     preemptiveParamsGroup.classList.remove("hidden")
-
-    if (config.requiresQuantum) {
-        inputQuantum.min = "1"
-        inputQuantum.placeholder = "Obrigatório (ex: 2)"
-    } else {
-        inputQuantum.min = "0"
-        inputQuantum.placeholder = "Opcional (0 = sem quantum)"
-    }
+    inputQuantum.disabled = false
+    inputOverload.disabled = false
+    inputQuantum.min = "1"
+    inputQuantum.placeholder = "Ex: 2"
 }
 
 function handleParamsSubmit() {
@@ -110,13 +110,10 @@ function handleParamsSubmit() {
         const quantumRaw = inputQuantum.value.trim()
         const overloadRaw = inputOverload.value.trim()
 
-        quantum = quantumRaw === "" ? 0 : Number(quantumRaw)
+        quantum = Number(quantumRaw)
         overload = overloadRaw === "" ? 0 : Number(overloadRaw)
 
-        const isQuantumValid = config.requiresQuantum
-            ? (quantumRaw !== "" && Number.isInteger(quantum) && quantum > 0)
-            : (Number.isInteger(quantum) && quantum >= 0)
-
+        const isQuantumValid = quantumRaw !== "" && Number.isInteger(quantum) && quantum > 0
         const isOverloadValid = Number.isInteger(overload) && overload >= 0
 
         if (!isQuantumValid || !isOverloadValid) {
@@ -242,34 +239,46 @@ function startSimulation() {
     }
 
     let lastExecutedPID = null
+    let consecutiveIdleTicks = 0
 
-    kernel.onTick(({ currentTime, executedProcess, inOverload, readyList, scheduledList }) => {
-        if (!inOverload && !executedProcess && readyList.length === 0 && scheduledList.length === 0) {
-            stopSimulation()
-            return
-        }
-
+    kernel.onTick(({ currentTime, executedProcess, inOverload, readyList, scheduledList, missedDeadlineList }) => {
         timeExecutionRow.innerHTML += `<th scope="row">${currentTime + 1}</th>`
 
         for (let i = 0; i < simParams.count; i++) {
             const row = document.getElementById(`proc${i + 1}`)
+            const missedOnThisTick = missedDeadlineList.some(
+                process => process.PID === i && process.finishedAt === currentTime
+            )
+            const isOverloadCell = inOverload && lastExecutedPID === i
 
-            if (inOverload) {
-                const cellClass = lastExecutedPID === i ? "overload" : "empty"
-                row.innerHTML += `<td class="${cellClass}"></td>`
-                continue
+            let cellClass = "empty"
+
+            if (isOverloadCell && missedOnThisTick) {
+                cellClass = "overload-deadline"
+            } else if (isOverloadCell) {
+                cellClass = "overload"
+            } else if (missedOnThisTick) {
+                cellClass = "deadline"
+            } else if (!inOverload && executedProcess && executedProcess.PID === i) {
+                cellClass = "exec"
             }
 
-            if (executedProcess && executedProcess.PID === i) {
-                row.innerHTML += `<td class="exec"></td>`
-                lastExecutedPID = i
-            } else {
-                row.innerHTML += `<td class="empty"></td>`
-            }
+            row.innerHTML += `<td class="${cellClass}"></td>`
         }
 
-        if (!inOverload && !executedProcess) {
-            lastExecutedPID = null
+        if (!inOverload) {
+            lastExecutedPID = executedProcess ? executedProcess.PID : null
+        }
+
+        const isIdle = !inOverload && !executedProcess && readyList.length === 0 && scheduledList.length === 0
+
+        if (isIdle) {
+            consecutiveIdleTicks++
+            if (consecutiveIdleTicks >= EXTRA_IDLE_TICKS) {
+                stopSimulation()
+            }
+        } else {
+            consecutiveIdleTicks = 0
         }
     })
 

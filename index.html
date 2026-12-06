@@ -1,88 +1,88 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Schedsim</title>
-    <link rel="stylesheet" href="frontend/style.css">
-</head>
-<body>
-    <button id="voltar-btn">
-        <img src="frontend/Images/volte.png" alt="Voltar">
-    </button>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Schedsim</title>
+        <link rel="stylesheet" href="frontend/style.css">
+    </head>
+    <body>
+        <button id="voltar-btn">
+            <img src="frontend/Images/volte.png" alt="Voltar">
+        </button>
 
-    <div class="container" id="container">
-        <div class="screen active" id="start-screen">
-            <h1>Schedsim</h1>
-            <p>Este é um simulador de escalonador de processos.</p>
-            <button id="start-btn">Começar</button>
-        </div>
-
-        <div class="screen" id="params-screen">
-            <div class="header">
-                <h2 id="params-text">PARÂMETRO</h2>
+        <div class="container" id="container">
+            <div class="screen active" id="start-screen">
+                <h1>Schedsim</h1>
+                <p>Este é um simulador de escalonador de processos.</p>
+                <button id="start-btn">Começar</button>
             </div>
 
-            <div id="params-container" class="params-container">
-                <h3>N° de processos</h3>
-                <input type="number" id="n-process" min="1">
+            <div class="screen" id="params-screen">
+                <div class="header">
+                    <h2 id="params-text">PARÂMETRO</h2>
+                </div>
 
-                <h3>Escalonador</h3>
-                <select name="select" id="escalonador">
-                    <option value="valor1" selected>FIFO</option>
-                    <option value="valor2">Shortest Job First</option>
-                    <option value="valor3">Round Robin</option>
-                    <option value="valor4">Earliest Deadline First</option>
-                    <option value="valor5">Algoritmo de Prioridade</option>
-                    <option value="valor6">Completely Fair Scheduler</option>
-                </select>
+                <div id="params-container" class="params-container">
+                    <h3>N° de processos</h3>
+                    <input type="number" id="n-process" min="1">
 
-                <div id="preemptive-params" class="preemptive-params hidden">
-                    <h3>Quantum</h3>
-                    <input type="number" id="quantum" min="0" placeholder="Ex: 2">
+                    <h3>Escalonador</h3>
+                    <select name="select" id="escalonador">
+                        <option value="valor1" selected>FIFO</option>
+                        <option value="valor2">Shortest Job First</option>
+                        <option value="valor3">Round Robin</option>
+                        <option value="valor4">Earliest Deadline First</option>
+                        <option value="valor5">Algoritmo de Prioridade</option>
+                        <option value="valor6">Completely Fair Scheduler</option>
+                    </select>
 
-                    <h3>Sobrecarga (Overload)</h3>
-                    <input type="number" id="overload" min="0" value="0" placeholder="Ex: 1">
+                    <div id="preemptive-params" class="preemptive-params hidden">
+                        <h3>Quantum</h3>
+                        <input type="number" id="quantum" min="1" placeholder="Ex: 2" disabled>
+
+                        <h3>Sobrecarga (Overload)</h3>
+                        <input type="number" id="overload" min="0" value="0" placeholder="Ex: 1" disabled>
+                    </div>
+                </div>
+
+                <div id="message"></div>
+                <button id="params-btn">Continuar</button>
+            </div>
+
+            <div class="screen" id="process-screen">
+                <div class="header">
+                    <h2 id="process-text"><span id="num-process">1</span> PROCESSOS</h2>
+                </div>
+
+                <div id="process-container"></div>
+                <h3 id="process-msg"></h3>
+                <button id="process-btn">Continuar</button>
+            </div>
+
+            <div class="screen" id="box">
+                <div class="container-info">
+                    <h2 id="escalonador-info">Escalonador: </h2>
+                    <div class="box-info">
+                        <h3 id="title-info">INFORMAÇÕES</h3>
+                    </div>
+                </div>
+
+                <h3 id="title-simulator">SIMULAÇÃO</h3>
+                <div id="simulation-screen" class="simulation">
+                    <div>
+                        <table>
+                            <thead>
+                                <tr id="time"></tr>
+                            </thead>
+                            <tbody id="quantProcess">
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
-
-            <div id="message"></div>
-            <button id="params-btn">Continuar</button>
         </div>
 
-        <div class="screen" id="process-screen">
-            <div class="header">
-                <h2 id="process-text"><span id="num-process">1</span> PROCESSOS</h2>
-            </div>
-
-            <div id="process-container"></div>
-            <h3 id="process-msg"></h3>
-            <button id="process-btn">Continuar</button>
-        </div>
-
-        <div class="screen" id="box">
-            <div class="container-info">
-                <h2 id="escalonador-info">Escalonador: </h2>
-                <div class="box-info">
-                    <h3 id="title-info">INFORMAÇÕES</h3>
-                </div>
-            </div>
-
-            <h3 id="title-simulator">SIMULAÇÃO</h3>
-            <div id="simulation-screen" class="simulation">
-                <div>
-                    <table>
-                        <thead>
-                            <tr id="time"></tr>
-                        </thead>
-                        <tbody id="quantProcess">
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <script src="frontend/script.js" type="module"></script>
-</body>
+        <script src="frontend/script.js" type="module"></script>
+    </body>
 </html>

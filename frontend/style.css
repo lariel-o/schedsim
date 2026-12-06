@@ -232,7 +232,7 @@ body {
 #box.screen.active {
     display: grid;
     grid-template-columns: 260px 1fr;
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto 1fr auto;
     gap: 1.25rem 2rem;
     align-items: stretch;
     text-align: left;
@@ -296,6 +296,33 @@ body {
 
 #simulation-screen div {
     background-color: var(--bg-surface);
+}
+
+/* ================= Gantt Legend ================= */
+.gantt-legend {
+    grid-column: 2;
+    grid-row: 3;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border-light);
+}
+
+.legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.85rem;
+    color: var(--text-dark);
+}
+
+.legend-swatch {
+    width: 1.1rem;
+    height: 1.1rem;
+    border: 1px solid var(--border-cell);
+    border-radius: 3px;
+    flex-shrink: 0;
 }
 
 /* ================= Gantt Table ================= */
@@ -412,7 +439,8 @@ td:last-of-type {
     }
 
     #title-simulator,
-    .screen .simulation {
+    .screen .simulation,
+    .gantt-legend {
         grid-column: 1;
     }
 }

@@ -7,9 +7,33 @@
     <link rel="stylesheet" href="frontend/style.css">
 </head>
 <body>
-    <button id="voltar-btn">
-        <img src="frontend/Images/volte.png" alt="Voltar">
-    </button>
+    <div class="top-bar">
+        <button id="voltar-btn">
+            <img src="frontend/Images/volte.png" alt="Voltar">
+        </button>
+
+        <div id="simulation-controls" class="simulation-controls hidden" aria-label="Controles da simulação">
+            <button type="button" id="toggle-play-btn" class="control-btn">Pausar</button>
+            <button type="button" id="step-tick-btn" class="control-btn">+1 Tick</button>
+            <button type="button" id="restart-btn" class="control-btn">Reiniciar</button>
+
+            <div class="speed-dropdown" id="speed-dropdown">
+                <button type="button" id="speed-btn" class="control-btn speed-btn" aria-haspopup="true" aria-expanded="false">
+                    Velocidade: 1x
+                </button>
+                <div class="speed-menu" id="speed-menu" role="menu">
+                    <button type="button" class="speed-option" data-speed="0.5" role="menuitem">0.5x</button>
+                    <button type="button" class="speed-option active" data-speed="1" role="menuitem">1x</button>
+                    <button type="button" class="speed-option" data-speed="2" role="menuitem">2x</button>
+                    <button type="button" class="speed-option" data-speed="4" role="menuitem">4x</button>
+                    <button type="button" class="speed-option" data-speed="5" role="menuitem">5x</button>
+                    <button type="button" class="speed-option" data-speed="10" role="menuitem">10x</button>
+                    <button type="button" class="speed-option" data-speed="25" role="menuitem">25x</button>
+                    <button type="button" class="speed-option" data-speed="50" role="menuitem">50x</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <div class="container" id="container">
         <div class="screen active" id="start-screen">

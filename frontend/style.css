@@ -55,8 +55,15 @@ body {
 }
 
 /* ================= Navigation & Buttons ================= */
+.top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+}
+
 #voltar-btn {
-    justify-self: start;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -66,6 +73,7 @@ body {
     width: 2.25rem;
     height: 2.25rem;
     cursor: pointer;
+    flex-shrink: 0;
     transition: transform 0.2s ease, opacity 0.2s ease;
 }
 
@@ -83,6 +91,99 @@ body {
     width: 100%;
     height: 100%;
     display: block;
+}
+
+.simulation-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.simulation-controls.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.control-btn {
+    height: 2.25rem;
+    padding: 0 0.95rem;
+    background-color: var(--color-primary);
+    color: var(--text-light);
+    border: none;
+    border-radius: 0.55rem;
+    font-family: sans-serif;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    transition: background-color 0.2s ease, opacity 0.2s ease;
+}
+
+.control-btn:hover:not(:disabled) {
+    background-color: var(--color-primary-hover);
+}
+
+.control-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.speed-dropdown {
+    position: relative;
+}
+
+.speed-btn::after {
+    content: " ▾";
+    font-size: 0.8rem;
+}
+
+.speed-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    right: 0;
+    min-width: 7.5rem;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-light);
+    border-radius: 0.6rem;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+    padding: 0.35rem;
+    flex-direction: column;
+    gap: 0.2rem;
+    z-index: 50;
+}
+
+.speed-menu.open {
+    display: flex;
+}
+
+.speed-option {
+    width: 100%;
+    padding: 0.45rem 0.75rem;
+    background-color: transparent;
+    color: var(--text-dark);
+    border: none;
+    border-radius: 0.4rem;
+    font-family: sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.speed-option:hover {
+    background-color: var(--bg-subtle);
+}
+
+.speed-option.active {
+    background-color: var(--color-primary);
+    color: var(--text-light);
 }
 
 #container button {

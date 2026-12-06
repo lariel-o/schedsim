@@ -2,6 +2,7 @@ import { Process } from "../backend/process.js"
 import { KernelStatus } from "../backend/kernel.js"
 import { spaRouter } from "./spa.js"
 
+const BASE_TICK_INTERVAL_MS = 1000
 const EXTRA_IDLE_TICKS = 4
 
 const ALGORITHM_CONFIG = {
@@ -20,6 +21,15 @@ const numProcessLabel = document.getElementById("num-process")
 const startButton = document.getElementById("start-btn")
 const paramsButton = document.getElementById("params-btn")
 const processButton = document.getElementById("process-btn")
+
+const simulationControls = document.getElementById("simulation-controls")
+const togglePlayButton = document.getElementById("toggle-play-btn")
+const stepTickButton = document.getElementById("step-tick-btn")
+const restartButton = document.getElementById("restart-btn")
+const speedDropdown = document.getElementById("speed-dropdown")
+const speedButton = document.getElementById("speed-btn")
+const speedMenu = document.getElementById("speed-menu")
+const speedOptions = speedMenu.querySelectorAll(".speed-option")
 
 const inputNProcess = document.getElementById("n-process")
 const selectEscalonador = document.getElementById("escalonador")
@@ -52,8 +62,13 @@ let simParams = {
     quantum: 0,
     overload: 0
 }
+let processSpecs = []
 let processes = []
+let activeKernel = null
 let simulationTimer = null
+let isPaused = false
+let isSimulationFinished = false
+let currentSpeed = 1
 
 // ================= Navigation & Lifecycle Hooks
 startButton.addEventListener("click", () => spaRouter.navigateTo("params"))
@@ -61,9 +76,32 @@ paramsButton.addEventListener("click", handleParamsSubmit)
 processButton.addEventListener("click", handleProcessesSubmit)
 selectEscalonador.addEventListener("change", syncPreemptiveFields)
 
+togglePlayButton.addEventListener("click", handleTogglePlay)
+stepTickButton.addEventListener("click", handleStepTick)
+restartButton.addEventListener("click", handleRestartSimulation)
+speedButton.addEventListener("click", toggleSpeedMenu)
+
+speedOptions.forEach(option => {
+    option.addEventListener("click", () => {
+        const selectedSpeed = Number(option.dataset.speed)
+        if (!Number.isNaN(selectedSpeed) && selectedSpeed > 0) {
+            setSimulationSpeed(selectedSpeed)
+        }
+        closeSpeedMenu()
+    })
+})
+
+document.addEventListener("click", event => {
+    if (!speedDropdown.contains(event.target)) {
+        closeSpeedMenu()
+    }
+})
+
 spaRouter.onScreenChange(({ from, to }) => {
     if (from === "simulation") {
-        stopSimulation()
+        stopSimulationTimer()
+        closeSpeedMenu()
+        simulationControls.classList.add("hidden")
     }
 
     if (to === "params") {
@@ -77,11 +115,75 @@ spaRouter.onScreenChange(({ from, to }) => {
     }
 
     if (to === "simulation") {
+        simulationControls.classList.remove("hidden")
         startSimulation()
     }
 })
 
 syncPreemptiveFields()
+
+// ================= Playback Controls
+function toggleSpeedMenu() {
+    const isOpen = speedMenu.classList.toggle("open")
+    speedButton.setAttribute("aria-expanded", String(isOpen))
+}
+
+function closeSpeedMenu() {
+    speedMenu.classList.remove("open")
+    speedButton.setAttribute("aria-expanded", "false")
+}
+
+function setSimulationSpeed(speed) {
+    currentSpeed = speed
+    speedButton.textContent = `Velocidade: ${speed}x`
+
+    speedOptions.forEach(option => {
+        option.classList.toggle("active", Number(option.dataset.speed) === speed)
+    })
+
+    if (activeKernel && !isPaused && !isSimulationFinished) {
+        startSimulationTimer()
+    }
+}
+
+function syncPlaybackButtons() {
+    togglePlayButton.disabled = isSimulationFinished
+    stepTickButton.disabled = isSimulationFinished
+    togglePlayButton.textContent = isPaused ? "Continuar" : "Pausar"
+}
+
+function handleTogglePlay() {
+    if (!activeKernel || isSimulationFinished)
+        return
+
+    isPaused = !isPaused
+
+    if (isPaused) {
+        stopSimulationTimer()
+    } else {
+        startSimulationTimer()
+    }
+
+    syncPlaybackButtons()
+}
+
+function handleStepTick() {
+    if (!activeKernel || isSimulationFinished)
+        return
+
+    if (!isPaused) {
+        isPaused = true
+        stopSimulationTimer()
+        syncPlaybackButtons()
+    }
+
+    activeKernel.tick()
+}
+
+function handleRestartSimulation() {
+    closeSpeedMenu()
+    startSimulation()
+}
 
 // ================= Parameter Validation
 function syncPreemptiveFields() {
@@ -107,7 +209,8 @@ function syncPreemptiveFields() {
 function handleParamsSubmit() {
     const count = Number(inputNProcess.value)
     const config = ALGORITHM_CONFIG[selectEscalonador.value]
-const isCountValid = Number.isInteger(count) && count > 0
+
+    const isCountValid = Number.isInteger(count) && count > 0
     if (!config || !isCountValid) {
         paramsMessage.textContent = "Verifique os dados novamente"
         return
@@ -175,8 +278,7 @@ function renderProcessFields() {
 }
 
 function handleProcessesSubmit() {
-    Process.resetPID()
-    const parsedProcesses = []
+    const specs = []
 
     for (let i = 0; i < simParams.count; i++) {
         const tcRaw = document.getElementById(`tc-${i}`).value.trim()
@@ -213,11 +315,19 @@ function handleProcessesSubmit() {
             }
         }
 
-        parsedProcesses.push(new Process(startsAt, finishAfter, deadline, priority))
+        specs.push({ startsAt, finishAfter, deadline, priority })
     }
 
-    processes = parsedProcesses
+    processSpecs = specs
     spaRouter.navigateTo("simulation")
+}
+
+function createProcessesFromSpecs() {
+    Process.resetPID()
+    return processSpecs.map(
+        ({ startsAt, finishAfter, deadline, priority }) =>
+            new Process(startsAt, finishAfter, deadline, priority)
+    )
 }
 
 // ================= Metrics Rendering
@@ -327,15 +437,32 @@ function renderGlobalMetrics({ activeTicks, idleTicks, preemptionCount, finished
 }
 
 // ================= Simulation Execution
-function stopSimulation() {
+function stopSimulationTimer() {
     if (simulationTimer !== null) {
         clearInterval(simulationTimer)
         simulationTimer = null
     }
 }
 
+function startSimulationTimer() {
+    stopSimulationTimer()
+    if (!activeKernel || isPaused || isSimulationFinished)
+        return
+
+    const intervalMs = BASE_TICK_INTERVAL_MS / currentSpeed
+    simulationTimer = setInterval(() => {
+        activeKernel.tick()
+    }, intervalMs)
+}
+
 function startSimulation() {
-    stopSimulation()
+    stopSimulationTimer()
+
+    isPaused = false
+    isSimulationFinished = false
+    syncPlaybackButtons()
+
+    processes = createProcessesFromSpecs()
 
     escalonadorInfo.textContent = `Escalonador: ${simParams.config.label}`
     paramsSummary.textContent = simParams.config.preemptive
@@ -367,6 +494,8 @@ function startSimulation() {
     for (const process of processes) {
         kernel.scheduleProcess(process)
     }
+
+    activeKernel = kernel
 
     let lastExecutedPID = null
     let consecutiveIdleTicks = 0
@@ -455,11 +584,11 @@ function startSimulation() {
         })
 
         if (isIdle && consecutiveIdleTicks >= EXTRA_IDLE_TICKS) {
-            stopSimulation()
+            isSimulationFinished = true
+            stopSimulationTimer()
+            syncPlaybackButtons()
         }
     })
 
-    simulationTimer = setInterval(() => {
-        kernel.tick()
-    }, 500)
+    startSimulationTimer()
 }

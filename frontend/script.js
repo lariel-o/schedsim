@@ -1,273 +1,230 @@
 import { Process } from "../backend/process.js"
 import { KernelStatus } from "../backend/kernel.js"
-import roundRobin from "../backend/algorithms/roundRobin.js"
+import { spaRouter } from "./spa.js"
 
-//DOM Elements
-// Screens
-const startScreen = document.getElementById("start-screen")
-const paramsScreen = document.getElementById("params-screen")
-const processScreen = document.getElementById("process-screen")
-const simulationScreen = document.getElementById("box")
+const ALGORITHM_CONFIG = {
+    valor1: { key: "FIFO", label: "FIFO", requiresQuantum: false, extraField: null },
+    valor2: { key: "SJF", label: "Shortest Job First", requiresQuantum: false, extraField: null },
+    valor3: { key: "Round Robin", label: "Round Robin", requiresQuantum: true, extraField: null },
+    valor4: { key: "EDF", label: "Earliest Deadline First", requiresQuantum: true, extraField: "deadline" },
+    valor5: { key: "Priority", label: "Algoritmo de Prioridade", requiresQuantum: false, extraField: "priority" },
+    valor6: { key: "CFS", label: "Completely Fair Scheduler", requiresQuantum: false, extraField: "priority" }
+}
 
-// Containers
+// DOM Elements
 const processContainer = document.getElementById("process-container")
+const numProcessLabel = document.getElementById("num-process")
 
-// Buttons
 const startButton = document.getElementById("start-btn")
 const paramsButton = document.getElementById("params-btn")
 const processButton = document.getElementById("process-btn")
-const backButton = document.getElementById("voltar-btn")
 
-// Inputs
 const inputNProcess = document.getElementById("n-process")
 const selectEscalonador = document.getElementById("escalonador")
-const quantum = document.getElementById("quantum")
-//const prioridade = document.getElementById("prioridade")
+const inputQuantum = document.getElementById("quantum")
 
-// Tabela
-const timeExecution = document.getElementById("time")
-const quantProcess = document.getElementById("quantProcess")
+const timeExecutionRow = document.getElementById("time")
+const quantProcessBody = document.getElementById("quantProcess")
 
-// Messages
 const paramsMessage = document.getElementById("message")
 const processMessage = document.getElementById("process-msg")
-
-// Titles
 const escalonadorInfo = document.getElementById("escalonador-info")
 
-var activeScreen = 0
-// event list
-startButton.addEventListener("click", startQuiz)
-backButton.addEventListener("click", backScreen)
+// Simulation State
+let simParams = {
+    count: 0,
+    config: ALGORITHM_CONFIG.valor1,
+    quantum: 0
+}
+let processes = []
+let simulationTimer = null
 
-function backScreen() {
-    if (activeScreen === 1) {
-        paramsScreen.classList.remove("active")
-        startScreen.classList.add("active")
-        activeScreen -= 1
-    } else if (activeScreen === 2) {
-        processScreen.classList.remove("active")
-        paramsScreen.classList.add("active")
-        activeScreen -= 1
-    } else if (activeScreen === 3) {
-        simulationScreen.classList.remove("active")
-        processScreen.classList.add("active")
-        activeScreen -= 1
+// ================= Navigation & Lifecycle Hooks
+startButton.addEventListener("click", () => spaRouter.navigateTo("params"))
+paramsButton.addEventListener("click", handleParamsSubmit)
+processButton.addEventListener("click", handleProcessesSubmit)
+
+spaRouter.onScreenChange(({ from, to }) => {
+    if (from === "simulation") {
+        stopSimulation()
+    }
+
+    if (to === "params") {
+        paramsMessage.textContent = ""
+    }
+
+    if (to === "processes") {
+        processMessage.textContent = ""
+        renderProcessFields()
+    }
+
+    if (to === "simulation") {
+        startSimulation()
+    }
+})
+
+// ================= Parameter Validation
+function handleParamsSubmit() {
+    const count = Number(inputNProcess.value)
+    const quantumValue = Number(inputQuantum.value)
+    const config = ALGORITHM_CONFIG[selectEscalonador.value]
+
+    const isCountValid = Number.isInteger(count) && count > 0
+    const isQuantumValid = !config?.requiresQuantum || (Number.isInteger(quantumValue) && quantumValue > 0)
+
+    if (!config || !isCountValid || !isQuantumValid) {
+        paramsMessage.textContent = "Verifique os dados novamente"
+        return
+    }
+
+    simParams = {
+        count,
+        config,
+        quantum: config.requiresQuantum ? quantumValue : 0
+    }
+
+    spaRouter.navigateTo("processes")
+}
+
+// ================= Dynamic Process Form
+function renderProcessFields() {
+    numProcessLabel.textContent = simParams.count
+    processContainer.innerHTML = ""
+
+    for (let i = 1; i <= simParams.count; i++) {
+        let extraInputHTML = ""
+
+        if (simParams.config.extraField === "deadline") {
+            extraInputHTML = `
+                <h3>Deadline P${i}</h3>
+                <input type="number" placeholder="Apenas números naturais" id="d-${i}">
+            `
+        } else if (simParams.config.extraField === "priority") {
+            extraInputHTML = `
+                <h3>Prioridade P${i}</h3>
+                <input type="number" placeholder="Apenas números naturais" id="p-${i}">
+            `
+        }
+
+        processContainer.innerHTML += `
+            <div id="box-process${i}">
+                <h3>Chegada P${i}</h3>
+                <input type="number" placeholder="Apenas números naturais" id="tc-${i}">
+                <h3>Execução P${i}</h3>
+                <input type="number" placeholder="Apenas números naturais" id="te-${i}">
+                ${extraInputHTML}
+            </div>
+        `
     }
 }
 
-function startQuiz() {
-    startScreen.classList.remove("active")
-    paramsScreen.classList.add("active")
+function handleProcessesSubmit() {
+    Process.resetPID()
+    const parsedProcesses = []
 
-    activeScreen += 1
-    paramsButton.addEventListener("click", testParams)
-}
+    for (let i = 1; i <= simParams.count; i++) {
+        const tcRaw = document.getElementById(`tc-${i}`).value.trim()
+        const teRaw = document.getElementById(`te-${i}`).value.trim()
 
-var nProcess;
+        const startsAt = Number(tcRaw)
+        const finishAfter = Number(teRaw)
 
-function testParams () {
-    nProcess = inputNProcess.value;
-    document.getElementById("num-process").innerHTML = nProcess;
-
-    if (((selectEscalonador.value === "valor1" || selectEscalonador.value === "valor2" ||
-        selectEscalonador.value === "valor5" || selectEscalonador.value === "valor6") && nProcess > 0) || 
-        ((selectEscalonador.value === "valor3" || selectEscalonador.value === "valor4") && quantum.value > 0 && nProcess > 0)) {
-        showProcess()
-    } else {
-        paramsMessage.innerHTML = "Verique os dados novamente"
-    }
-}
-
-var escalonador
-function showProcess () {
-    paramsScreen.classList.remove("active")
-    processScreen.classList.add("active")
-    activeScreen += 1
-
-    nProcess = inputNProcess.value;
-    document.getElementById("num-process").innerHTML = nProcess;
-    escalonador = selectEscalonador.value
-
-    let i = 1;
-    if ( escalonador === "valor4") {
-        while (i <= nProcess) {
-            processContainer.innerHTML += "<div id=\"box-process"+ i +"\">"+
-            "<h3>Chegada P"+ i +"</h3><input type=\"number\" placeholder=\"Apenas números naturais\" id=\"tc-"+ i +"\">"+
-            "<h3>Execução P"+ i +"</h3><input type=\"number\" placeholder=\"Apenas números naturais\" id=\"te-"+ i +"\">" +
-            "<h3>Deadline P"+ i +"</h3><input type=\"number\" placeholder=\"Apenas números naturais\" id=\"d-"+ i +"\"></div>"
-            i = i + 1;
-        } 
-    } else if (escalonador === "valor1" || escalonador === "valor2" || escalonador === "valor3") {
-       while (i <= nProcess) {
-            processContainer.innerHTML += "<div id=\"box-process"+ i +"\">"+
-            "<h3>Chegada P"+ i +"</h3><input type=\"number\" placeholder=\"Apenas números naturais\" id=\"tc-"+ i +"\">"+
-            "<h3>Execução P"+ i +"</h3><input type=\"number\" placeholder=\"Apenas números naturais\" id=\"te-"+ i +"\"></div>"
-            i = i + 1;
-        } 
-    } else if (escalonador === "valor5" || escalonador === "valor6") {
-        while (i <= nProcess) {
-            processContainer.innerHTML += "<div id=\"box-process"+ i +"\">"+
-            "<h3>Chegada P"+ i +"</h3><input type=\"number\" placeholder=\"Apenas números naturais\" id=\"tc-"+ i +"\">"+
-            "<h3>Execução P"+ i +"</h3><input type=\"number\" placeholder=\"Apenas números naturais\" id=\"te-"+ i +"\">" +
-            "<h3>Prioridade P"+ i +"</h3><input type=\"number\" placeholder=\"Apenas números naturais\" id=\"p-"+ i +"\"></div>"
-            i = i + 1;
+        if (tcRaw === "" || teRaw === "" || Number.isNaN(startsAt) || Number.isNaN(finishAfter) || startsAt < 0 || finishAfter <= 0) {
+            processMessage.textContent = "Preencha todos os dados do processo"
+            return
         }
+
+        let deadline = null
+        let priority = null
+
+        if (simParams.config.extraField === "deadline") {
+            const dRaw = document.getElementById(`d-${i}`).value.trim()
+            deadline = Number(dRaw)
+
+            if (dRaw === "" || Number.isNaN(deadline) || deadline <= 0) {
+                processMessage.textContent = "Preencha todos os dados do processo"
+                return
+            }
+        }
+
+        if (simParams.config.extraField === "priority") {
+            const pRaw = document.getElementById(`p-${i}`).value.trim()
+            priority = Number(pRaw)
+
+            if (pRaw === "" || Number.isNaN(priority) || priority < 0) {
+                processMessage.textContent = "Preencha todos os dados do processo"
+                return
+            }
+        }
+
+        parsedProcesses.push(new Process(startsAt, finishAfter, deadline, priority))
     }
 
-    //Deve executar testProcesses(), porém não tive tempo de garantir o preenchimento dos dados
-    processButton.addEventListener("click", testProcesses)
+    processes = parsedProcesses
+    spaRouter.navigateTo("simulation")
 }
 
-let processes
-function testProcesses () {
-    var i = 1;
-    processes = []
-
-    if (selectEscalonador.value === "valor1" || selectEscalonador.value === "valor2" || selectEscalonador.value === "valor3") {
-        var isDataCorrect = true
-        while (i <= nProcess) {
-            if (!(document.getElementById("tc-"+i).value >= 0 && document.getElementById("te-"+i).value > 0)) {
-                processMessage.innerHTML = "Preencha todos os dados do processo"
-                i = nProcess + 1
-                isDataCorrect = false
-            } else {
-                processes.push(new Process(document.getElementById("tc-"+i).value, document.getElementById("te-"+i).value, 
-                null, null))
-            }
-            i += 1
-        } 
-        if (isDataCorrect) {
-            startSimulation()
-        } else {
-            i = nProcess + 1
-            testProcesses()
-        }
-    } else if (selectEscalonador.value === "valor4") {
-        var isDataCorrect = true
-        while (i <= nProcess) {
-            if (!(document.getElementById("tc-"+i).value >= 0 && document.getElementById("te-"+i).value > 0 && 
-                document.getElementById("d-"+i).value > 0)) {
-                processMessage.innerHTML = "Preencha todos os dados do processo"
-                i = nProcess + 1
-                isDataCorrect = false
-            } else {
-                processes.push(new Process(document.getElementById("tc-"+i).value, document.getElementById("te-"+i).value, 
-                document.getElementById("d-"+i).value, null))
-            }
-            i += 1
-        } 
-        if (isDataCorrect) {
-            startSimulation()
-        } else {
-            i = nProcess + 1
-            testProcesses()
-        }
-    } else if (selectEscalonador.value === "valor5" || selectEscalonador.value === "valor6") {
-        var isDataCorrect = true
-        while (i <= nProcess) {
-            if (!(document.getElementById("tc-"+i).value >= 0 && document.getElementById("te-"+i).value > 0 && 
-                document.getElementById("p-"+i).value >= 0)) {
-                processMessage.innerHTML = "Preencha todos os dados do processo"
-                i = nProcess + 1
-                isDataCorrect = false
-            } else {
-                processes.push(new Process(document.getElementById("tc-"+i).value, document.getElementById("te-"+i).value, 
-                null, document.getElementById("p-"+i).value))
-            }
-            i += 1
-        } 
-        if (isDataCorrect) {
-            startSimulation()
-        } else {
-            i = nProcess + 1
-            testProcesses()
-        }
+// ================= Simulation Execution
+function stopSimulation() {
+    if (simulationTimer !== null) {
+        clearInterval(simulationTimer)
+        simulationTimer = null
     }
 }
 
 function startSimulation() {
-    processScreen.classList.remove("active")
-    simulationScreen.classList.add("active")
-    activeScreen += 1
+    stopSimulation()
 
-    /* executedProcess - processo que foi executado 
-        inOverload - mostra se houve sobrecarga
-    */
-    for(let i = 1; i <= nProcess; i++) {
-        quantProcess.innerHTML += `<tr id="proc${i}"><th scope="col">P${i}</th></tr>`
+    escalonadorInfo.textContent = `Escalonador: ${simParams.config.label}`
+    quantProcessBody.innerHTML = ""
+    timeExecutionRow.innerHTML = `<th scope="row"></th>`
+
+    for (let i = 1; i <= simParams.count; i++) {
+        quantProcessBody.innerHTML += `<tr id="proc${i}"><th scope="col">P${i}</th></tr>`
     }
-    timeExecution.innerHTML += "<th scope=\"row\"></th>"
-    
+
     const kernel = new KernelStatus()
     kernel.setOverload(2)
-    kernel.setQuantum(Number(quantum.value))
+    kernel.setQuantum(simParams.quantum)
+    kernel.changeAlgorithm(simParams.config.key)
 
-    for (let p of processes) {
-        kernel.scheduleProcess(p)
+    for (const process of processes) {
+        kernel.scheduleProcess(process)
     }
 
-    // Define the correct algorithm to be used by the kernel
-    const algorithmNameMap = new Map();
-    algorithmNameMap.set("valor2", "SJF")
-    algorithmNameMap.set("valor3", "Round Robin")
-    algorithmNameMap.set("valor4", "EDF")
-    algorithmNameMap.set("valor5", "Priority")
-    algorithmNameMap.set("valor6", "CFS")
+    let lastExecutedPID = null
 
-    kernel.changeAlgorithm(algorithmNameMap.get(escalonador))
-    console.log(kernel.algorithm)
-
-    let stop = false
-    let lastProcess = 0
     kernel.onTick(({ currentTime, executedProcess, inOverload, readyList, scheduledList }) => {
-        if (!executedProcess && readyList.length === 0 && scheduledList.length === 0) {
-            stop = true
+        if (!inOverload && !executedProcess && readyList.length === 0 && scheduledList.length === 0) {
+            stopSimulation()
             return
-        } 
+        }
 
-        console.log(currentTime, executedProcess, inOverload)
+        timeExecutionRow.innerHTML += `<th scope="row">${currentTime + 1}</th>`
 
-        for (let i = 0; i < nProcess; i++) {
-            // Just pass if don't have anything to do
-            if(!inOverload && !executedProcess) {
-                continue
-            }
+        for (let i = 0; i < simParams.count; i++) {
+            const row = document.getElementById(`proc${i + 1}`)
 
-            // Verify if the CPU is in overload and if it's trying to draw in the correct place
             if (inOverload) {
-                if(lastProcess === i) {
-                    document.getElementById(`proc${i+1}`).innerHTML += `<td class="overload"></td>`
-                } else {
-                    document.getElementById(`proc${i+1}`).innerHTML += `<td class="empty"></td>`
-                }
-
+                const cellClass = lastExecutedPID === i ? "overload" : "empty"
+                row.innerHTML += `<td class="${cellClass}"></td>`
                 continue
             }
 
-            // Verify if the process with PID i was executed
-            if (!inOverload && executedProcess.PID === i) {
-                document.getElementById(`proc${i+1}`).innerHTML += `<td class="exec"></td>`
-                lastProcess = executedProcess.PID
-            }
-
-            // Verify if the process is 
-            if (executedProcess.PID !== i) {
-                document.getElementById(`proc${i+1}`).innerHTML += `<td class="empty"></td>`
-                lastProcess = executedProcess.PID
+            if (executedProcess && executedProcess.PID === i) {
+                row.innerHTML += `<td class="exec"></td>`
+                lastExecutedPID = i
+            } else {
+                row.innerHTML += `<td class="empty"></td>`
             }
         }
 
-        timeExecution.innerHTML += `<th scope="row">${(currentTime + 1)}</th>`
+        if (!inOverload && !executedProcess) {
+            lastExecutedPID = null
+        }
     })
 
-    const time = setInterval(() => {
-        if (stop) {
-            clearInterval(time)
-            return
-        }
-
+    simulationTimer = setInterval(() => {
         kernel.tick()
     }, 500)
-
 }

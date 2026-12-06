@@ -32,11 +32,20 @@ class Process {
         return this.finishedAt - this.startsAt
     }
 
+    get absoluteDeadline() {
+        if(this.deadlineAfter === null)
+            return null
+
+        return this.startsAt + this.deadlineAfter
+    }
+
     isReadyToStart(currentTime) { return this.startsAt == currentTime }
 
     isFinished() { return this.timeAtCPU >= this.finishAfter }
 
-    hasMissedDeadline(currentTime) { return this.deadlineAfter !== null && this.deadlineAfter < currentTime }
+    hasMissedDeadline(currentTime) {
+        return this.deadlineAfter !== null && currentTime >= this.absoluteDeadline
+    }
 
     executeTick() {
         this.timeAtCPU++

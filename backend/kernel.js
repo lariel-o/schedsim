@@ -279,14 +279,18 @@ class KernelStatus {
             this.dispatcher.checkDeadlines(this.currentTime)
         } else {
             // ========================== Start section
-            // Check if a running process has finished
+            const hadRunningProcess = this.dispatcher.runningProcess !== null
+
+            // Check if a running process has finished at the exact boundary of currentTime
             const processFinished = this.dispatcher.checkRunningProcess(this.currentTime)
 
             // Check if any scheduled process is ready to join readyList
             this.dispatcher.checkScheduleList(this.currentTime)
 
-            // Check if any process missed its deadline
+            // Check if any unfinished process has reached or passed its deadline
             this.dispatcher.checkDeadlines(this.currentTime)
+
+            const deadlineEvictedRunning = hadRunningProcess && !this.dispatcher.runningProcess && !processFinished
 
             const quantumReached = !isCFS && this.quantum > 0 && this.runningQuantum === this.quantum
 
@@ -295,11 +299,11 @@ class KernelStatus {
                 this.pendingQuantumPreemption = true
             }
 
-            // Check if context switch overload should start due to quantum expiration or early finish
+            // Check if context switch overload should start due to quantum expiration, finish, or deadline eviction
             if(!isCFS && this.quantum > 0 && this.overload > 0) {
-                if(quantumReached && !processFinished && this.dispatcher.runningProcess) {
+                if(quantumReached && !processFinished && !deadlineEvictedRunning && hadRunningProcess) {
                     inOverload = this.startOverload(logs["#8"][0])
-                } else if(processFinished && !quantumReached) {
+                } else if(processFinished || deadlineEvictedRunning) {
                     inOverload = this.startOverload(logs["#8"][2])
                 }
             }
@@ -327,8 +331,9 @@ class KernelStatus {
                 })
                 this.logger.add(logs["#5"][1])
 
-                // Trigger overload if the algorithm preempted an active process outside a quantum expiration
-                if(this.overload > 0 && this.dispatcher.preemptedDuringTick && !isQuantumPreemption) {
+                // Trigger overload if the algorithm preempted an active process or replaced a deadline-evicted one
+                const replacedEvictedProcess = deadlineEvictedRunning && this.dispatcher.runningProcess !== null
+                if(this.overload > 0 && !isQuantumPreemption && (this.dispatcher.preemptedDuringTick || replacedEvictedProcess)) {
                     inOverload = this.startOverload(logs["#8"][3])
                 }
             }
@@ -362,3 +367,4 @@ class KernelStatus {
 }
 
 export { KernelStatus }
+

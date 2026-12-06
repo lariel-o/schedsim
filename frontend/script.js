@@ -37,6 +37,7 @@ const preemptiveParamsGroup = document.getElementById("preemptive-params")
 const inputQuantum = document.getElementById("quantum")
 const inputOverload = document.getElementById("overload")
 
+const simulationScreen = document.getElementById("simulation-screen")
 const timeExecutionRow = document.getElementById("time")
 const quantProcessBody = document.getElementById("quantProcess")
 
@@ -471,6 +472,7 @@ function startSimulation() {
 
     quantProcessBody.innerHTML = ""
     timeExecutionRow.innerHTML = `<th scope="col"></th>`
+    simulationScreen.scrollLeft = 0
 
     for (let i = 0; i < simParams.count; i++) {
         quantProcessBody.innerHTML += `<tr id="proc${i}"><th scope="row">P${i}</th></tr>`
@@ -547,6 +549,8 @@ function startSimulation() {
 
             row.innerHTML += `<td class="${cellClass}"></td>`
         }
+
+        simulationScreen.scrollLeft = simulationScreen.scrollWidth
 
         if (!inOverload) {
             lastExecutedPID = executedProcess ? executedProcess.PID : null

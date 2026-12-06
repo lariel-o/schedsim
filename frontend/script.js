@@ -137,7 +137,7 @@ function renderProcessFields() {
     numProcessLabel.textContent = simParams.count
     processContainer.innerHTML = ""
 
-    for (let i = 1; i <= simParams.count; i++) {
+    for (let i = 0; i < simParams.count; i++) {
         let extraInputHTML = ""
 
         if (simParams.config.extraField === "deadline") {
@@ -168,7 +168,7 @@ function handleProcessesSubmit() {
     Process.resetPID()
     const parsedProcesses = []
 
-    for (let i = 1; i <= simParams.count; i++) {
+    for (let i = 0; i < simParams.count; i++) {
         const tcRaw = document.getElementById(`tc-${i}`).value.trim()
         const teRaw = document.getElementById(`te-${i}`).value.trim()
 
@@ -223,10 +223,10 @@ function startSimulation() {
 
     escalonadorInfo.textContent = `Escalonador: ${simParams.config.label}`
     quantProcessBody.innerHTML = ""
-    timeExecutionRow.innerHTML = `<th scope="row"></th>`
+    timeExecutionRow.innerHTML = `<th scope="col"></th>`
 
-    for (let i = 1; i <= simParams.count; i++) {
-        quantProcessBody.innerHTML += `<tr id="proc${i}"><th scope="col">P${i}</th></tr>`
+    for (let i = 0; i < simParams.count; i++) {
+        quantProcessBody.innerHTML += `<tr id="proc${i}"><th scope="row">P${i}</th></tr>`
     }
 
     const kernel = new KernelStatus()
@@ -242,10 +242,19 @@ function startSimulation() {
     let consecutiveIdleTicks = 0
 
     kernel.onTick(({ currentTime, executedProcess, inOverload, readyList, scheduledList, missedDeadlineList }) => {
-        timeExecutionRow.innerHTML += `<th scope="row">${currentTime + 1}</th>`
+        const startVertex = currentTime === 0
+            ? `<span class="tick-vertex tick-start">0</span>`
+            : ""
+
+        timeExecutionRow.innerHTML += `
+            <th scope="col" class="tick-header">
+                ${startVertex}
+                <span class="tick-vertex tick-end">${currentTime + 1}</span>
+            </th>
+        `
 
         for (let i = 0; i < simParams.count; i++) {
-            const row = document.getElementById(`proc${i + 1}`)
+            const row = document.getElementById(`proc${i}`)
             const missedOnThisTick = missedDeadlineList.some(
                 process => process.PID === i && process.finishedAt === currentTime
             )

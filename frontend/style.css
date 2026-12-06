@@ -288,6 +288,7 @@ body {
     grid-row: 2;
     width: 100%;
     min-height: 300px;
+    padding: 0.25rem 0.85rem 0.5rem 0.25rem;
     overflow-x: auto;
     display: flex;
     align-items: flex-start;
@@ -308,8 +309,10 @@ table {
 td {
     border: 1px solid var(--border-cell);
     background-color: var(--cell-empty);
-    padding: 8px 10px;
-    min-width: 2rem;
+    width: 2.25rem;
+    min-width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
 }
 
 .exec {
@@ -338,7 +341,42 @@ td {
 
 th {
     border: 1px none var(--border-cell);
-    padding: 8px 10px;
+    padding: 0;
+}
+
+tbody th {
+    padding: 0 0.75rem 0 0.25rem;
+    text-align: right;
+    font-weight: 700;
+    color: var(--text-dark);
+    white-space: nowrap;
+}
+
+thead th.tick-header {
+    width: 2.25rem;
+    min-width: 2.25rem;
+    height: 1.6rem;
+    position: relative;
+}
+
+.tick-vertex {
+    position: absolute;
+    bottom: 0.3rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-dark);
+    line-height: 1;
+    user-select: none;
+}
+
+.tick-vertex.tick-start {
+    left: 0;
+    transform: translateX(-50%);
+}
+
+.tick-vertex.tick-end {
+    right: 0;
+    transform: translateX(50%);
 }
 
 td:last-of-type {

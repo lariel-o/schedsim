@@ -16,7 +16,8 @@ Descrição dos arquivos e pastas contidos aqui.
 ### Arquivos
 - LICENSE - disponibiliza a licença de uso do Schedsim
 - index.html - defina a estrutura do nosso site
-- /frontend/script.js - permite que os elementos HTML possam ser manipulados de forma dinâmica
+- /frontend/script.js - guarda a logica bruta da conexão/utilização entre o backend e frontend
+- /frontend/spa.js - isola a logica de troca de paginas da aplicação
 - /frontend/style.css - adiciona o estilo do escalonador 
 - /backend/process.js - determina a estrutura, parâmetros e funções dos processos
 - /backend/kernel.js - representação de um pseudo kernel em que os processos são escalonados

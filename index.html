@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Schedsim</title>
+    <link rel="stylesheet" href="frontend/style.css">
+</head>
+<body>
+    <div class="top-bar">
+        <button id="voltar-btn">
+            <img src="frontend/Images/volte.png" alt="Voltar">
+        </button>
+
+        <div id="simulation-controls" class="simulation-controls hidden" aria-label="Controles da simulação">
+            <button type="button" id="toggle-play-btn" class="control-btn">Pausar</button>
+            <button type="button" id="step-tick-btn" class="control-btn">+1 Tick</button>
+            <button type="button" id="restart-btn" class="control-btn">Reiniciar</button>
+
+            <div class="speed-dropdown" id="speed-dropdown">
+                <button type="button" id="speed-btn" class="control-btn speed-btn" aria-haspopup="true" aria-expanded="false">
+                    Velocidade: 1x
+                </button>
+                <div class="speed-menu" id="speed-menu" role="menu">
+                    <button type="button" class="speed-option" data-speed="0.5" role="menuitem">0.5x</button>
+                    <button type="button" class="speed-option active" data-speed="1" role="menuitem">1x</button>
+                    <button type="button" class="speed-option" data-speed="2" role="menuitem">2x</button>
+                    <button type="button" class="speed-option" data-speed="4" role="menuitem">4x</button>
+                    <button type="button" class="speed-option" data-speed="5" role="menuitem">5x</button>
+                    <button type="button" class="speed-option" data-speed="10" role="menuitem">10x</button>
+                    <button type="button" class="speed-option" data-speed="25" role="menuitem">25x</button>
+                    <button type="button" class="speed-option" data-speed="50" role="menuitem">50x</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container" id="container">
+        <div class="screen active" id="start-screen">
+            <h1>Schedsim</h1>
+            <p>Este é um simulador de escalonador de processos.</p>
+            <button id="start-btn">Começar</button>
+        </div>
+
+        <div class="screen" id="params-screen">
+            <div class="header">
+                <h2 id="params-text">PARÂMETRO</h2>
+            </div>
+
+            <div id="params-container" class="params-container">
+                <h3>N° de processos</h3>
+                <input type="number" id="n-process" min="1">
+
+                <h3>Escalonador</h3>
+                <select name="select" id="escalonador">
+                    <option value="valor1" selected>FIFO</option>
+                    <option value="valor2">Shortest Job First</option>
+                    <option value="valor3">Round Robin</option>
+                    <option value="valor4">Earliest Deadline First</option>
+                    <option value="valor5">Algoritmo de Prioridade</option>
+                    <option value="valor6">Completely Fair Scheduler</option>
+                </select>
+
+                <div id="preemptive-params" class="preemptive-params hidden">
+                    <h3>Quantum</h3>
+                    <input type="number" id="quantum" min="1" placeholder="Ex: 2" disabled>
+
+                    <h3>Sobrecarga (Overload)</h3>
+                    <input type="number" id="overload" min="0" value="0" placeholder="Ex: 1" disabled>
+                </div>
+            </div>
+
+            <div id="message"></div>
+            <button id="params-btn">Continuar</button>
+        </div>
+
+        <div class="screen" id="process-screen">
+            <div class="header">
+                <h2 id="process-text"><span id="num-process">1</span> PROCESSOS</h2>
+            </div>
+
+            <div id="process-container"></div>
+            <h3 id="process-msg"></h3>
+            <button id="process-btn">Continuar</button>
+        </div>
+
+        <div class="screen" id="box">
+            <div class="container-info">
+                <h2 id="escalonador-info">Escalonador: </h2>
+                <p id="params-summary" class="params-summary"></p>
+
+                <div class="box-info">
+                    <h3 id="title-info">MÉTRICAS GLOBAIS</h3>
+                    <dl class="global-metrics-list">
+                        <div class="metric-card">
+                            <dt>Turnaround Médio</dt>
+                            <dd id="metric-avg-turnaround">—</dd>
+                        </div>
+                        <div class="metric-card">
+                            <dt>Throughput</dt>
+                            <dd id="metric-throughput">0.00 proc/tick</dd>
+                        </div>
+                        <div class="metric-card">
+                            <dt>CPU Ociosa</dt>
+                            <dd id="metric-idle-cpu">0.0%</dd>
+                        </div>
+                        <div class="metric-card">
+                            <dt>Preempções</dt>
+                            <dd id="metric-preemptions">0</dd>
+                        </div>
+                        <div class="metric-card hidden" id="metric-deadlines-card">
+                            <dt>Deadlines (OK / Perdidos)</dt>
+                            <dd id="metric-deadlines">0 / 0</dd>
+                        </div>
+                    </dl>
+                </div>
+            </div>
+
+            <h3 id="title-simulator">SIMULAÇÃO</h3>
+
+            <div class="gantt-legend" aria-label="Legenda do gráfico de Gantt">
+                <div class="legend-item">
+                    <span class="legend-swatch exec"></span>
+                    <span>Execução</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-swatch overload"></span>
+                    <span>Sobrecarga</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-swatch deadline"></span>
+                    <span>Deadline perdido</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-swatch overload-deadline"></span>
+                    <span>Sobrecarga + Deadline</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-swatch empty"></span>
+                    <span>Inativo / Espera</span>
+                </div>
+            </div>
+
+            <div id="simulation-screen" class="simulation">
+                <div>
+                    <table>
+                        <thead>
+                            <tr id="time"></tr>
+                        </thead>
+                        <tbody id="quantProcess">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="metrics-section">
+                <h4 class="metrics-subtitle">MÉTRICAS INDIVIDUAIS</h4>
+                <div class="metrics-table-wrapper">
+                    <table class="metrics-table">
+                        <thead>
+                            <tr id="process-metrics-head"></tr>
+                        </thead>
+                        <tbody id="process-metrics-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="frontend/script.js" type="module"></script>
+</body>
+</html>
